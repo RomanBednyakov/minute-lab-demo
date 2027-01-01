@@ -18,10 +18,12 @@ async function openProfile(key){
  const access='personal/'+user.uid
  const read=async()=>{const v=(await get(ref(db,access))).val();return v?JSON.parse(v):null}
  const group=async()=>{
-  const counts=(await get(ref(db,'summary/all'))).val()||{}
+  const totals=(await get(ref(db,'totals'))).val()||{}
+  const counts={}
+  for(const entry of Object.values(totals))for(const k of totalsKeys)counts[k]=(counts[k]||0)+(entry[k]||0)
   field('aggregate').replaceChildren()
   const n=(counts.w||0)+(counts.l||0)
-  const entries=[['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?(100*counts.w/n).toFixed(2)+'%':'Нет исходов'],['Итог',((counts.net||0)/100).toFixed(2)]]
+  const entries=[['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?(100*counts.w/n).toFixed(2)+'%':'Нет исходов'],['Итог',(counts.net||0).toFixed(2)]]
   for(const [name,value] of entries){
    const div=document.createElement('div'),b=document.createElement('b')
    div.textContent=name;b.textContent=value;div.append(b);field('aggregate').append(div)
@@ -40,16 +42,49 @@ async function openProfile(key){
   if(JSON.stringify(await read())!==JSON.stringify(currentReport))throw Error('verify')
   await group()
  }
+ const widget=async()=>{
+  const text=(await get(ref(db,'reports/'+user.uid))).val()
+  if(text){
+   drawReport(JSON.parse(text))
+   field('notice').textContent='Личная сводка виджета. Время указано в UTC.'
+  }
+  return !!text
+ }
  let previous
  try{previous=await read();await group()}catch{
   uidMessage('Сеанс создан. Доступ к данным закрыт до подтверждения владельцем.')
   return
  }
- client={save,read,group}
+ client={save,read,group,widget}
+ const intent=location.hash.match(/^#device=([a-p]{32})[.]([a-f0-9-]{36})$/)
+ if(intent){
+  const [,extension,nonce]=intent
+  history.replaceState(null,'',location.pathname+location.search)
+  field('binding').hidden=false
+  field('request').textContent='Расширение '+extension
+  field('bind').onclick=async()=>{
+   field('bind').disabled=true
+   try{
+    const reply=await chrome.runtime.sendMessage(extension,{type:'connect',client:key,nonce})
+    if(!reply?.ok||!/^[a-zA-Z0-9_-]{20,128}$/.test(reply.device))throw Error()
+    await update(ref(db),{['devices/'+reply.device]:{owner:user.uid,role:'admin'}})
+    const result=await chrome.runtime.sendMessage(extension,{type:'confirm',nonce})
+    if(!result?.ok)throw Error()
+    field('bindResult').textContent='Подключено. Профиль «'+result.role+'». Можно вернуться в виджет.'
+   }catch{
+    field('bindResult').textContent='Привязка не подтверждена. Открой новый запрос из виджета.'
+    field('bind').disabled=false
+   }
+  }
+ }
+ field('widgetReport').onclick=async()=>{
+   try{const found=await widget();await group();uidMessage(found?'Сводка виджета обновлена.':'Пока нет сводок виджета.')}
+   catch{uidMessage('Не удалось получить сводку.')}
+ }
  field('buttons').hidden=false
  field('owner').hidden=true
- if(previous&&!currentReport)drawReport(previous)
- uidMessage(previous?'Сохранённый личный отчёт получен.':'Личный профиль подключён. Загрузи JSON для сохранения сводки.')
+ if(!currentReport&&!await widget()&&previous)drawReport(previous)
+ uidMessage('Админ. Доступ подтверждён для текущего браузера.')
 }
 async function connectAccount(k){
  uidMessage('Проверяем профиль')

@@ -2,6 +2,13 @@
 const field=id=>document.getElementById(id)
 
 let currentReport=null
+function labelReports(){
+ for(const table of document.querySelectorAll('table')){
+  const labels=Array.from(table.querySelectorAll('th'),x=>x.textContent)
+  for(const row of table.querySelectorAll('tr'))Array.from(row.querySelectorAll('td')).forEach((el,i)=>el.dataset.label=labels[i]||'')
+ }
+}
+labelReports()
 function drawReport(stats) {
  const symbols=Object.keys(stats.by_asset).filter(s=>/^[A-Z0-9][A-Z0-9 /.+_-]{0,32}(?: \(OTC\))?$/.test(s))
  const result={}
@@ -16,7 +23,7 @@ function drawReport(stats) {
  result.start=stats.start;result.end=stats.end;result.full=stats.full
  const fmt=t=>new Date(t*60000).toISOString().slice(0,16).replace('T',' ')
  const total=result.total
- field('dates').textContent=fmt(result.start)+'   '+fmt(result.end)+' UTC'
+ field('dates').textContent=fmt(result.start)+' по '+fmt(result.end)+' UTC'
  const n=total.w+total.l
  const cards=[['Полных минут',result.full],['Сигналы',total.signals],['Доля побед',n?(100*total.w/n).toFixed(2)+'% из '+n:'Нет исходов'],['Итог',total.net],['Просадка',total.dd]]
  field('numbers').innerHTML=cards.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')
@@ -33,9 +40,12 @@ function drawReport(stats) {
  tbl.append(tr)
  }
  holder.append(tbl);box.append(holder)
- const p=document.createElement('p');p.textContent='Каждая строка представляет отдельный опыт. На сроках, отличных от видимого таймера, выплата условная.';box.append(p)
- result.matrix=stats.matrix.map(r=>Object.fromEntries(['label','rule','d','signals','chosen','skipped','settled','w','l','refund','pending','unknown','net','dd','per100'].map(k=>[k,r[k]??null])))
+ const p=document.createElement('p');p.textContent='Каждая строка представляет отдельный опыт. Виджет учитывает доход только при подтверждённой выплате для выбранного срока.';box.append(p)
+ const rules={D:'Скачок цены',E:'Полосы и RSI',DE:'Скачок и RSI','16':'Третья свеча','16D':'Третья свеча и скачок'}
+ if(stats.matrix.length>25||stats.matrix.some(r=>!Object.hasOwn(rules,r.rule)||!Number.isInteger(r.d)||r.d<1||r.d>5))throw Error('matrix')
+ result.matrix=stats.matrix.map(r=>Object.fromEntries(['label','rule','d','signals','chosen','skipped','settled','w','l','refund','pending','unknown','net','dd','per100'].map(k=>[k,k==='label'?rules[r.rule]:k==='rule'?r.rule:Number.isFinite(r[k])?r[k]:null])))
  }
+ labelReports()
  currentReport=result
 }
 field('upload').onchange=async e=>{
@@ -44,5 +54,5 @@ field('upload').onchange=async e=>{
   if(!file||file.size>30000000)throw Error()
   drawReport(JSON.parse(await file.text()).stats)
   field('notice').textContent='Отчёт загружен локально. Таблица содержит только агрегаты.'
- }catch{field('notice').textContent='Нужен экспорт demo.json с наблюдениями.'}
+ }catch{field('notice').textContent='Нужен экспорт JSON с наблюдениями.'}
 }
