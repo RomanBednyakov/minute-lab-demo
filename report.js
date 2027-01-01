@@ -6,7 +6,7 @@ const nf=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})
 function strategyTable(box,data){
  let nav=box.querySelector('nav')
  if(!nav){
-  const h=document.createElement('h2');h.textContent='Сравнение стратегий'
+  const h=document.createElement('h2');h.textContent='Стратегии'
   nav=document.createElement('nav');nav.setAttribute('aria-label','Срок в минутах')
   for(let d=1;d<=5;d++){
    const btn=document.createElement('button');btn.value=d;btn.textContent=d+' мин'
@@ -14,7 +14,12 @@ function strategyTable(box,data){
    nav.append(btn)
   }
   const sheet=document.createElement('div');sheet.className='sheet'
-  box.append(h,nav,sheet,document.createElement('p'))
+  const extra=document.createElement('details'),summary=document.createElement('summary')
+  summary.textContent='Все показатели'
+  const quick=document.createElement('div')
+  quick.className='sheet quick'
+  extra.append(summary,sheet)
+  box.append(h,nav,quick,extra,document.createElement('p'))
  }
  for(const b of nav.children)b.setAttribute('aria-pressed',String(+b.value===duration))
  const rows=data.filter(r=>r.d===duration)
@@ -33,7 +38,21 @@ function strategyTable(box,data){
   }
   table.append(tr)
  }
- box.querySelector('.sheet').replaceChildren(table)
+ const short=document.createElement('table')
+ const heads=['Стратегия','Закрыто','Победы','Потери','Ждём','Итог, ед.']
+ const display=r=>!r.settled?'Нет закрытий':r.assumed||r.per100==null?'Нет выплаты':nf(r.net)
+ for(const [i,row] of [heads,...rows.map(r=>[r.label,r.settled,r.w,r.l,r.pending,display(r)])].entries()){
+  const line=document.createElement('tr')
+  for(const [n,value] of row.entries()){
+   const c=document.createElement(i?'td':'th')
+   c.textContent=value
+   if(i)c.dataset.label=heads[n]
+   line.append(c)
+  }
+  short.append(line)
+ }
+ box.querySelector('.quick').replaceChildren(short)
+ box.querySelector('details .sheet').replaceChildren(table)
  box.querySelector('p').textContent='Результаты правил считаются отдельно. В личный итог входят только выбранные позиции. '+
  (rows.some(r=>r.assumed>0||r.settled&&r.per100==null)?'Для части наблюдений нет выплаты этого срока. Учтено только направление. ':'')+
  (rows.some(r=>r.settled<50)?'Для сравнения пока мало исходов.':'')
@@ -61,9 +80,10 @@ function drawReport(stats,source="import") {
  const total=result.total
  field('dates').textContent=fmt(result.start)+' по '+fmt(result.end)+' UTC'
  const n=total.w+total.l
- const cards=[['Полных минут',result.full+' из '+(result.end-result.start+1)],['Замеры',total.samples],['Сигналы',total.signals],['Выбрано',total.chosen],['Доля побед',n?nf(100*total.w/n)+'% из '+n:'Нет исходов'],['Итог',nf(total.net)],['Просадка',nf(total.dd)]]
+ const hasClose=r=>r.w+r.l+r.refund>0
+ const cards=[['Замеры',total.samples],['Пропуски цен',total.gaps],['Выбрано',total.chosen],['Итог портфеля',hasClose(total)?nf(total.net):'Нет закрытий']]
  field('numbers').innerHTML=cards.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')
- field('report').innerHTML=[...Object.entries(result.by_asset),['Всего',total]].map(([a,r])=>'<tr>'+[a,r.samples,r.gaps,r.signals,r.skipped,r.chosen,r.w,r.l,r.refund,r.pending,r.unknown,nf(r.net),nf(r.dd)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
+ field('report').innerHTML=[...Object.entries(result.by_asset),['Всего',total]].map(([a,r])=>'<tr>'+[a,r.samples,r.gaps,r.signals,r.skipped,r.chosen,r.w,r.l,r.refund,r.pending,r.unknown,hasClose(r)?nf(r.net):'Нет закрытий',hasClose(r)?nf(r.dd):'Нет данных'].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
  field('private').hidden=false
  const box=field('strategy');box.hidden=!stats.matrix
  if(stats.matrix){
