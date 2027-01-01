@@ -1,8 +1,9 @@
 'use strict'
 const field=id=>document.getElementById(id)
-const symbols=['APPLE','AMAZON','MICROSOFT','NVIDIA','TESLA']
+
 let currentReport=null
 function drawReport(stats) {
+ const symbols=Object.keys(stats.by_asset).filter(s=>/^[A-Z0-9][A-Z0-9 /.+_-]{0,32}(?: \(OTC\))?$/.test(s))
  const result={}
  const keys=['samples','gaps','signals','skipped','chosen','w','l','refund','pending','unknown','net','dd']
  const clean=x=>Object.fromEntries(keys.map(k=>{
@@ -15,12 +16,26 @@ function drawReport(stats) {
  result.start=stats.start;result.end=stats.end;result.full=stats.full
  const fmt=t=>new Date(t*60000).toISOString().slice(0,16).replace('T',' ')
  const total=result.total
- field('dates').textContent=fmt(result.start)+' — '+fmt(result.end)+' UTC'
+ field('dates').textContent=fmt(result.start)+'   '+fmt(result.end)+' UTC'
  const n=total.w+total.l
  const cards=[['Полных минут',result.full],['Сигналы',total.signals],['Доля побед',n?(100*total.w/n).toFixed(2)+'% из '+n:'Нет исходов'],['Итог',total.net],['Просадка',total.dd]]
  field('numbers').innerHTML=cards.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')
  field('report').innerHTML=[...Object.entries(result.by_asset),['Всего',total]].map(([a,r])=>'<tr>'+[a,r.samples,r.gaps,r.signals,r.skipped,r.chosen,[r.w,r.l,r.refund].join(' / '),r.pending+' / '+r.unknown,r.net,r.dd].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
  field('private').hidden=false
+ const box=field('strategy');box.replaceChildren();box.hidden=!stats.matrix
+ if(stats.matrix){
+ const h=document.createElement('h2');h.textContent='Сравнение стратегий';box.append(h)
+ const holder=document.createElement('div');holder.className='sheet'
+ const tbl=document.createElement('table')
+ for(const [i,row] of [['Правило','Минуты','Исходы','Победы','Потери','Возвраты','Не завершены','На 100','Просадка'],...stats.matrix.map(r=>[r.label,r.d,r.settled,r.w,r.l,r.refund,r.pending+r.unknown,r.per100??'Нет данных',r.dd])].entries()){
+ const tr=document.createElement('tr')
+ for(const item of row){const cell=document.createElement(i?'td':'th');cell.textContent=item;tr.append(cell)}
+ tbl.append(tr)
+ }
+ holder.append(tbl);box.append(holder)
+ const p=document.createElement('p');p.textContent='Каждая строка представляет отдельный опыт. На сроках, отличных от видимого таймера, выплата условная.';box.append(p)
+ result.matrix=stats.matrix.map(r=>Object.fromEntries(['label','rule','d','signals','chosen','skipped','settled','w','l','refund','pending','unknown','net','dd','per100'].map(k=>[k,r[k]??null])))
+ }
  currentReport=result
 }
 field('upload').onchange=async e=>{
