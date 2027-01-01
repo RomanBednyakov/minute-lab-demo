@@ -1,0 +1,22 @@
+body{background:#f6f8f8}main{max-width:540px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.topbar,#session,.links,#monitored>div,#metrics>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topbar{padding:0 2px}
+#session{padding:0 3px}#state{font-size:14px}#seen{display:block;font-size:12px}
+#enable{min-height:36px;font-size:13px}.links{display:grid;grid-template-columns:1.15fr 1fr}.links a{padding:8px 4px;min-width:0}
+#plan{grid-template-columns:minmax(0,1fr);gap:12px}
+.settingsCard,.balanceCard,.surface{padding:15px}
+.balanceCard #balanceText{margin-bottom:13px}
+.balanceCard .outcomes{padding-top:12px}
+.big{margin-top:5px}.big strong{font-size:30px}
+#monitored>div,#metrics>div{padding:7px 0;font-size:13px}
+#monitored>div+div,#metrics>div+div{border-top:1px solid var(--border)}
+#monitored span,#metrics span{overflow-wrap:anywhere;min-width:0}
+#monitored b,#metrics b{font-weight:550;white-space:nowrap;font-size:12px}
+#cash{margin:6px 0;overflow-wrap:anywhere}
+#active{font-size:12px;color:var(--soft)}
+#next{font-size:12px;margin-top:8px;color:#285d50}
+#screen h2{font-size:16px}
+#metrics{margin-top:8px}#metrics>div:last-child{font-weight:600}
+#link{width:100%}details p{font-size:13px;color:var(--soft);margin:0 0 12px}
+footer{color:var(--soft);font-size:12px;text-align:center;padding:4px 0}
+@media(max-width:355px){main{padding:10px}.links a{font-size:12px}.settingsCard,.balanceCard,.surface{padding:12px}}

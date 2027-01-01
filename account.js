@@ -23,7 +23,7 @@ async function openProfile(key){
   for(const entry of Object.values(totals))for(const k of totalsKeys)counts[k]=(counts[k]||0)+(entry[k]||0)
   field('aggregate').replaceChildren()
   const n=(counts.w||0)+(counts.l||0)
-  const entries=[['Замеры',counts.samples||0],['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?nf(100*counts.w/n)+'% из '+n:'Нет исходов'],['Итог',nf(counts.net||0)]]
+  const entries=[['Замеры',counts.samples||0],['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?nf(100*counts.w/n)+'% из '+n:'Нет исходов'],['Итог',n||counts.refund?nf(counts.net||0):'Нет закрытий']]
   for(const [name,value] of entries){
    const div=document.createElement('div'),b=document.createElement('b')
    div.textContent=name;b.textContent=value;div.append(b);field('aggregate').append(div)
@@ -46,16 +46,20 @@ async function openProfile(key){
   const text=(await get(ref(db,'reports/'+user.uid))).val()
   if(text){
    drawReport(JSON.parse(text),'widget')
-   field('notice').textContent='Личная сводка виджета. Время указано в UTC.'
+   field('notice').textContent='Учебные графики Binarium'
   }
   return !!text
  }
  let previous
  try{previous=await read();await group()}catch{
+  await Dashboard.authorize('')
   uidMessage('Сеанс создан. Доступ к данным закрыт до подтверждения владельцем.')
   return
  }
  client={save,read,group,widget}
+ field('teamTab').disabled=false
+ await Dashboard.authorize(user.uid)
+ field('plan').removeAttribute('aria-busy')
  const intent=location.hash.match(/^#device=([a-p]{32})[.]([a-f0-9-]{36})$/)
  if(intent){
   const [,extension,nonce]=intent
@@ -70,6 +74,7 @@ async function openProfile(key){
     await update(ref(db),{['devices/'+reply.device]:{owner:user.uid,role:'admin'}})
     const result=await chrome.runtime.sendMessage(extension,{type:'confirm',nonce})
     if(!result?.ok)throw Error()
+    await Dashboard.link(extension)
     field('bindResult').textContent='Подключено. Профиль «'+result.role+'». Можно вернуться в виджет.'
    }catch{
     field('bindResult').textContent='Привязка не подтверждена. Открой новый запрос из виджета.'
@@ -88,16 +93,16 @@ async function openProfile(key){
   if(view!=='widget'||!snapshot.exists())return
   try{
    drawReport(JSON.parse(snapshot.val()),'widget')
-   field('notice').textContent='Личная сводка виджета. Обновляется автоматически.'
+   field('notice').textContent='Учебные графики Binarium'
    group().catch(()=>uidMessage('Не удалось обновить общий итог.'))
   }catch{uidMessage('Неверный формат отчёта.')}
  },()=>uidMessage('Автообновление приостановлено.'))
- uidMessage('Админ. Доступ подтверждён для текущего браузера.')
+ uidMessage('Личный профиль подключён. Облачный отчёт обновляется автоматически.')
 }
 async function connectAccount(k){
  uidMessage('Проверяем профиль')
  try{await openProfile(k)}
- catch(e){uidMessage('Не получилось подключиться. Проверь доступ к Firebase. '+(e.code||''))}
+ catch(e){if(!client)await Dashboard.authorize('');uidMessage('Не получилось подключиться. Проверь доступ к Firebase. '+(e.code||''))}
 }
 field('connect').onclick=()=>{const key=field('clientConfig').value.trim();field('clientConfig').value='';if(/^AIza[\w-]{35}$/.test(key))connectAccount(key);else uidMessage('Укажи идентификатор веб-клиента Firebase.')}
 field('write').onclick=async()=>{
@@ -107,7 +112,7 @@ field('write').onclick=async()=>{
   await navigator.locks.request('minute-lab-sync',client.save)
   uidMessage('Сводка сохранена и проверена. Полный журнал остался на компьютере.')
  }catch{uidMessage('Сохранение не подтверждено. Проверь подключение.')}
- finally{field('write').disabled=false}
+ finally{field('write').disabled=view==='widget'}
 }
 field('read').onclick=async()=>{
  try{const r=await client.read();if(r){drawReport(r);field('notice').textContent='Показан последний импорт. Автообновление приостановлено.'}await client.group();uidMessage(r?'Личный отчёт получен.':'Отчётов пока нет.')}

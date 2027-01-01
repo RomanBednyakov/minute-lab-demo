@@ -1,31 +1,56 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Minute Lab. Рынки</title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=2.1.0">
-</head><body>
-<header><div class="wrap top"><b><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</b><span id="status">Учебный режим</span><a href="calculator.html?v=2.1.0">Калькулятор</a></div></header>
+<title>Minute Lab. Мой счёт</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="theme.css?v=2.3.0"><link rel="stylesheet" href="style.css?v=2.3.0">
+</head><body data-surface="site">
+<header><div class="wrap topbar">
+<a class="logo" href="./"><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</a>
+<nav class="mainNav" aria-label="Разделы">
+<button data-screen="home" aria-current="page">Мой счёт</button>
+<button data-screen="stats">Статистика</button>
+<button data-screen="more">Ещё</button>
+</nav>
+<button id="identity" aria-label="Изменить имя профиля" class="ident" disabled></button></div></header>
 <main class="wrap">
-<section id="binding" hidden><h2>Привязка Minute Lab</h2><p>Разреши только своему виджету сохранять приватные сводки в профиле. Убедись, что запрос открыт кнопкой в установленном расширении. Подробный журнал остаётся в Chrome.</p><p id="request"></p><button id="bind">Подтвердить привязку</button><p id="bindResult" role="status"></p></section>
-<div class="pagehead"><div><h1>Рынки</h1><p class="caption">Демо Binarium</p></div></div>
-
-
-<p class="caption" id="notice">Для личной сводки подключи виджет или открой свой JSON.</p>
-<section id="private" hidden><div class="numbers" id="numbers"></div><p id="dates"></p>
-<details><summary>По рынкам</summary><div class="sheet"><table><thead><tr><th>Актив</th><th>Наблюдения</th><th>Пробелы</th><th>Сигналы</th><th>Пропуск</th><th>Выбор</th><th>Победы</th><th>Потери</th><th>Возвраты</th><th>Открыто</th><th>Нет цены</th><th>Итог</th><th>Просадка</th></tr></thead><tbody id="report"></tbody></table></div></details></section>
-<section id="strategy" hidden></section><details><summary>Виджет и установка</summary><p><a href="minute-lab-widget.zip?v=2.1.0" class="button">Скачать виджет 2.1</a></p>
-<ol><li>Для первой установки распакуй ZIP. В Chrome открой управление расширениями, включи режим разработчика и загрузку распакованного расширения. Выбери папку с manifest.json.</li>
-<li>Открой Minute Lab. Для доступа к сводкам один раз нажми «Привязать профиль» в том же браузере, где подтверждён владелец, затем «Подтвердить привязку». Личный журнал создаётся отдельно от локального профиля.</li>
-<li>На каждой вкладке Binarium проверь демосчёт, свечи 1m и таймер от 1 до 5 минут. После обновления терминал может вернуться к реальному счёту. Убери указатель с графика.</li>
-<li>В виджете выбери параметры и нажми «Начать наблюдение». Пока открыт Chrome, виджет ведёт журнал на устройстве. Пропущенные цены не восстанавливаются.</li></ol></details><details><summary>Импорт отчёта</summary><p><label class="button">Открыть JSON<input hidden id="upload" type="file" accept=".json,application/json"></label></p></details><section id="cloud"><h2>Профиль</h2><p id="cloudMessage" role="status">Подключение доступно только владельцу. Без входа можно смотреть отчёт на устройстве.</p>
-<details id="owner"><summary>Подключение устройства</summary><div id="pair"><p>Для первичной привязки нужен клиентский идентификатор проекта Firebase. Вход привязан к текущему браузеру. Не очищай данные сайта до резервного копирования.</p>
-<label>Клиент Firebase <input type="password" id="clientConfig" autocomplete="off"></label> <button id="connect">Подключить профиль</button></div><p>Код устройства <code id="device"></code></p></details>
-<div id="buttons" hidden><details><summary>Управление отчётами</summary><button id="widgetReport">Сводка виджета</button><button id="write">Сохранить импорт</button><button id="read">Последний импорт</button><p>Общий итог включает только сводки привязанных виджетов. Импортированные файлы учитываются отдельно.</p></details><h2>Общая статистика</h2><div class="numbers" id="aggregate"></div></div></section>
-<details><summary>Архив Binance и нейросеть</summary><p class="caption">BTC/USDT на Binance. Срок 5 минут, условная выплата 88%. Данные с 2024 года по 30.12.2026.</p>
+<section id="binding" class="surface" hidden><h2>Подключить Minute Lab</h2><p>Разреши своему виджету сохранять приватные сводки профиля. Подтверждай запрос только после нажатия «Привязать профиль» в расширении.</p><p id="request"></p><button id="bind">Подтвердить привязку</button><p id="bindResult" role="status"></p></section>
+<div class="flexLine titleRow"><h1 id="pageTitle">Мой счёт</h1><span class="connection" id="status">Локальный расчёт</span></div>
+<section id="home">
+<div id="plan"></div>
+<div class="planFooter"><span id="planHint">Параметры относятся к симуляции. Баланс Binarium не меняется.</span><button class="linkButton" id="draft" hidden>Открыть черновик</button><button class="linkButton" data-jump="more" id="how">Подключить виджет</button></div>
+</section>
+<section id="detailsView" hidden>
+<div class="seg" id="scopes"><button id="personalTab" aria-pressed="true">Личная</button><button id="teamTab" aria-pressed="false" disabled>Общая</button></div>
+<div id="teamBox" class="surface" hidden><h2>Все подключённые профили</h2><p class="hint">Только суммы по профилям. Импортированные отчёты исключены.</p><div class="numbers" id="aggregate"></div></div>
+</section>
+<div id="observations">
+<div id="private" hidden><div class="numbers" id="numbers"></div><p id="dates"></p>
+<details><summary>По рынкам</summary><div class="sheet"><table><thead><tr><th>Актив</th><th>Замеры</th><th>Пробелы</th><th>Сигналы</th><th>Пропуск</th><th>Выбор</th><th>Победы</th><th>Потери</th><th>Возвраты</th><th>Открыто</th><th>Нет цены</th><th>Итог</th><th>Просадка</th></tr></thead><tbody id="report"></tbody></table></div></details></div>
+<div class="surface strategyCard">
+<section id="strategy" hidden></section>
+<div id="emptyView"><h2>Результаты стратегий</h2><p>Подключи расширение Minute Lab или открой сохранённый отчёт.</p><button data-jump="more">Виджет и файлы</button></div>
+<div id="sourceBar"><span id="notice">Здесь появятся сигналы с учебных графиков.</span><span id="last"></span></div>
+</div></div>
+<section id="more" hidden>
+<div class="toolsGrid">
+<section class="surface"><h2>Расширение Chrome</h2><p>Версия 2.3.0. Считывает учебные графики. Не отправляет заявок.</p><a class="button primary" href="minute-lab-widget.zip?v=2.3.0">Скачать виджет</a>
+<details><summary>Как подключить</summary><ol><li>Для первой установки распакуй ZIP. В Chrome открой управление расширениями и загрузи распакованную папку с manifest.json.</li>
+<li>Если Minute Lab уже установлен, обнови файлы в той же папке и перезагрузи только Minute Lab. Сохрани старый профиль Chrome.</li>
+<li>При первом запуске выбери «Привязать профиль». После привязки нажми «Открыть сайт» в виджете. Проверь надпись «Виджет подключён».</li>
+<li>Открой демосчёт Binarium, выбери свечи 1m и таймер от 1 до 5 минут. После обновления вкладки проверь счёт и рынок. Убери указатель с графика.</li></ol></details></section>
+<section class="surface" id="cloud"><h2>Профиль</h2><p id="cloudMessage" role="status">Настройки пока доступны только в этом браузере.</p>
+<button id="changeProfile">Изменить имя</button>
+<details id="owner"><summary>Подключение устройства</summary><div id="pair"><p>Для первичной привязки нужен клиентский идентификатор проекта Firebase. Не очищай данные браузера до резервного копирования.</p>
+<label class="control">Клиент Firebase<input type="password" id="clientConfig" autocomplete="off"></label> <button id="connect">Подключить профиль</button></div><p>Код устройства <code id="device"></code></p></details></section>
+<section class="surface"><h2>Мои отчёты</h2><p>Загрузи JSON из журнала. Полная история остаётся на устройстве.</p><label class="button" tabindex="0" role="button" id="pickFile">Открыть JSON<input hidden id="upload" type="file" accept=".json,application/json"></label><p id="fileStatus" role="status"></p>
+<div id="buttons" hidden><button id="widgetReport">Текущий отчёт</button><button id="write" disabled>Сохранить импорт</button><button id="read">Последний импорт</button></div></section>
+<section class="surface"><h2>Калькулятор</h2><p>Проверка правил на архиве Binance. Эти данные не входят в результаты Binarium.</p><a class="button" href="calculator.html?v=2.3.0">Открыть калькулятор</a>
+<details><summary>Проверка нейросети</summary><p class="caption">BTC/USDT на Binance. Срок 5 минут, условная выплата 88%. Данные с 2024 года по 30.12.2026.</p>
 <div class="sheet"><table><thead><tr><th>Фильтр</th><th>Исходов</th><th>Побед</th><th>На 100 оборота</th><th>Итог в единицах</th></tr></thead><tbody>
 <tr><td>Скачок и RSI</td><td>3 937</td><td>2 152</td><td>+2,76</td><td>+108,76</td></tr>
 <tr><td>Два правила с MLP</td><td>2 724</td><td>1 495</td><td>+3,18</td><td>+86,60</td></tr></tbody></table></div>
 <p class="caption">Модель сократила число сигналов и ухудшила оценку вероятности. Оставили её для параллельной проверки. Данные не подтверждают прибыль на Binarium или OTC.</p>
-<details><summary>Как интерпретировать цифры</summary><p>Правило D   скачок от трёх стандартных отклонений в направлении наклона EMA60. Правило E   крайняя зона RSI14 и выход к внешней границе полос Боллинджера 20/2,5. Прогноз на возврат. Данные доступны только до закрытия сигнальной минуты. Для цен спота обе границы сдвинуты на пять секунд с неблагоприятной поправкой к разности на 0,005% цены входа.</p><p>В учебных наблюдениях OTC используются только показания экрана. Размер виртуальной позиции задаётся в виджете. Модельный результат не равнозначен исполненной сделке.</p></details></details></main>
-<footer class="wrap">Minute Lab. Только исследование без отправки заявок.</footer>
-<script src="report.js?v=2.1.0"></script><script src="account.js?v=2.1.0"></script></body></html>
+<details><summary>Как интерпретировать цифры</summary><p>Правило D ищет скачок от трёх стандартных отклонений в направлении наклона EMA60. Правило E учитывает крайнюю зону RSI14 и выход к внешней границе полос Боллинджера 20/2,5. Прогноз на возврат. Данные доступны только до закрытия сигнальной минуты. Для цен спота обе границы сдвинуты на пять секунд с неблагоприятной поправкой к разности на 0,005% цены входа.</p><p>В учебных наблюдениях OTC используются только показания экрана. Размер виртуальной позиции задаётся в виджете. Модельный результат не равнозначен исполненной сделке.</p></details></details></section>
+</div></section>
+</main>
+<script src="plan.js?v=2.3.0"></script><script src="report.js?v=2.3.0"></script><script src="settings.js?v=2.3.0"></script><script src="account.js?v=2.3.0"></script></body></html>

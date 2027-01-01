@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minute Lab. Калькулятор</title>
+<link rel="stylesheet" href="style.css">
+</head><body><main>
+<header><a href='index.html' id='backHome'>Мой счёт</a><em>Архив Binance</em></header>
+<h1>Калькулятор</h1>
+<p class="intro">Проверь результат на прошлых ценах Binance. Расчёт не меняет счёт.</p>
+
+
+<section class="fields">
+<label>Рынок и правило<select id="rule"><option value="ETH-DE">ETH, скачок и RSI</option><option value="ETH-E">ETH, полосы и RSI</option><option value="ETH-16D">ETH, свеча и скачок</option><option value="BTC-DE" selected>BTC, скачок и RSI</option></select></label>
+<label>Дни по UTC<select id="gate"><option value="weekends">Выходные</option><option value="all" selected>Все дни</option></select></label>
+<label>Период<select id="period"><option value="full">Вся история</option><option value="selected">2024-2026</option><option value="earlier">2020-2023</option><option value="common">2020-2026</option><option value="additional">2018-2019</option></select></label>
+<label>Чистая выплата<select id="pay"><option>95%</option><option>92%</option><option>90%</option><option selected>88%</option><option>85%</option><option>80%</option><option>75%</option><option>70%</option><option>65%</option></select></label>
+</section>
+<nav id="terms" aria-label="Длительность в минутах"></nav>
+<section id="info" aria-live="polite">
+<small id="range"></small><div class="line"><strong id="score"></strong><span>на 100 оборота</span></div>
+<div class="stats" id="stats"></div></section>
+<p id="alert"></p>
+<details><summary>Сравнить сроки и задержки</summary>
+<table><thead><tr><th>Мин.</th><th>Исходов</th><th>На 100</th><th>Лет в плюсе</th></tr></thead><tbody id="grid"></tbody></table>
+<p class="caption">Обе цены через 5 секунд, разность ухудшена на 0,005% цены входа. Пропуски исключены из оборота.</p>
+<h2 id="lagTitle"></h2><section class="pair" id="lag"></section>
+</details><details><summary>Как читать результат</summary><p>Все цены к USDT. В 2026 году архив по 30 декабря. Одна позиция одновременно на каждый вариант. Дни без входов включены в среднее. Результаты сценариев пересекаются.</p><p>Скачок определяем по направлению EMA60. Для полос используем крайние значения RSI14 и выход за границу полос Боллинджера 20/2,5. Для свечного правила нужна третья свеча одного направления. Прогноз на откат. Два правила должны совпасть в одну минуту.</p><p>Порог побед без возвратов равен 100 / (1 + выплата в долях). При 85% нужно больше 54,05%. Исторические результаты не подтверждают будущую прибыль.</p></details>
+<details class="conditions">
+<summary>Выплаты Binarium на 01.01.2027</summary>
+<table aria-label="Снимок выплат и доля побед для безубыточности"><thead><tr><th>Актив</th><th>Режим</th><th>Выплата</th><th>Порог</th></tr></thead>
+<tbody><tr><td>BTC</td><td>5+ мин.</td><td>88%</td><td>53,19%</td></tr>
+<tr><td>ETH</td><td colspan="3">Доступ для Premium</td></tr>
+<tr><td>BTC OTC</td><td>5+ сек.</td><td>85%</td><td>54,05%</td></tr>
+<tr><td>ETH OTC</td><td>5+ сек.</td><td>80%</td><td>55,56%</td></tr>
+<tr><td>EUR/USD OTC</td><td>5+ сек.</td><td>92%</td><td>52,08%</td></tr></tbody></table>
+<p>Порог   доля побед среди исходов без возврата. Выплаты могут меняться. Таймер 1-5 мин подтверждён только для EUR/USD OTC. Данных для теста OTC нет.</p>
+</details>
+<footer>Учебный расчёт без отправки заявок</footer>
+</main><script src="data.js"></script><script src="app.js"></script></body></html>

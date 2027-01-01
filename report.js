@@ -1,12 +1,35 @@
 'use strict'
 const field=id=>document.getElementById(id)
 
-let currentReport=null,view='widget',duration=5
+let currentReport=null,view='widget',duration=5,section='home',scope='personal'
+function navigate(target){
+ section=target
+ field('home').hidden=target!=='home'
+ field('more').hidden=target!=='more'
+ field('detailsView').hidden=target!=='stats'
+ field('observations').hidden=target==='more'||(target==='stats'&&scope==='team')
+ field('private').hidden=target!=='stats'||!currentReport
+ field('teamBox').hidden=scope!=='team'
+ field('pageTitle').textContent={home:'Мой счёт',stats:'Статистика',more:'Инструменты'}[target]
+ for(const b of document.querySelectorAll('[data-screen]')){
+  if(b.dataset.screen===target)b.setAttribute('aria-current','page')
+  else b.removeAttribute('aria-current')
+ }
+}
+for(const button of document.querySelectorAll('[data-screen],[data-jump]'))button.onclick=()=>{
+ navigate(button.dataset.screen||button.dataset.jump);window.scrollTo(0,0)
+}
+for(const name of ['personal','team'])field(name+'Tab').onclick=()=>{
+ scope=name
+ for(const x of ['personal','team'])field(x+'Tab').setAttribute('aria-pressed',String(x===scope))
+ navigate('stats')
+}
+field('pickFile').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();field('upload').click()}}
 const nf=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})
 function strategyTable(box,data){
  let nav=box.querySelector('nav')
  if(!nav){
-  const h=document.createElement('h2');h.textContent='Стратегии'
+  const h=document.createElement('h2');h.textContent='Результаты стратегий'
   nav=document.createElement('nav');nav.setAttribute('aria-label','Срок в минутах')
   for(let d=1;d<=5;d++){
    const btn=document.createElement('button');btn.value=d;btn.textContent=d+' мин'
@@ -46,6 +69,7 @@ function strategyTable(box,data){
   for(const [n,value] of row.entries()){
    const c=document.createElement(i?'td':'th')
    c.textContent=value
+   if(i&&n===5&&rows[i-1].per100!=null&&rows[i-1].settled&&!rows[i-1].assumed){const net=rows[i-1].net;c.className=net>0?'positive':net<0?'negative':'';if(net>0)c.textContent='+'+value}
    if(i)c.dataset.label=heads[n]
    line.append(c)
   }
@@ -53,9 +77,9 @@ function strategyTable(box,data){
  }
  box.querySelector('.quick').replaceChildren(short)
  box.querySelector('details .sheet').replaceChildren(table)
- box.querySelector('p').textContent='Результаты правил считаются отдельно. В личный итог входят только выбранные позиции. '+
- (rows.some(r=>r.assumed>0||r.settled&&r.per100==null)?'Для части наблюдений нет выплаты этого срока. Учтено только направление. ':'')+
- (rows.some(r=>r.settled<50)?'Для сравнения пока мало исходов.':'')
+ box.querySelector('p').textContent='В баланс входят только позиции, выбранные виджетом. '+
+ (rows.some(r=>r.assumed>0||r.settled&&r.per100==null)?'Выплата не подтверждена для всех сигналов. ':'')+
+ (rows.some(r=>r.settled<50)?'Для входа нужно 50 исходов на одном рынке по одному правилу и сроку.':'')
 }
 function labelReports(){
  for(const table of document.querySelectorAll('table')){
@@ -76,15 +100,17 @@ function drawReport(stats,source="import") {
  result.by_asset=Object.fromEntries(symbols.map(s=>[s,clean(stats.by_asset[s])]))
  if(![stats.start,stats.end,stats.full].every(Number.isSafeInteger)||!stats.total.samples)throw Error('empty')
  result.start=stats.start;result.end=stats.end;result.full=stats.full
- const fmt=t=>new Date(t*60000).toISOString().slice(0,16).replace('T',' ')
+ const fmt=t=>new Date(t*60000).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+ field('last').textContent='Последний замер '+fmt(stats.end)+' МСК'
+ field('emptyView').hidden=!!stats.matrix
  const total=result.total
- field('dates').textContent=fmt(result.start)+' по '+fmt(result.end)+' UTC'
+ field('dates').textContent=fmt(result.start)+' по '+fmt(result.end)+' МСК'
  const n=total.w+total.l
  const hasClose=r=>r.w+r.l+r.refund>0
  const cards=[['Замеры',total.samples],['Пропуски цен',total.gaps],['Выбрано',total.chosen],['Итог портфеля',hasClose(total)?nf(total.net):'Нет закрытий']]
  field('numbers').innerHTML=cards.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')
  field('report').innerHTML=[...Object.entries(result.by_asset),['Всего',total]].map(([a,r])=>'<tr>'+[a,r.samples,r.gaps,r.signals,r.skipped,r.chosen,r.w,r.l,r.refund,r.pending,r.unknown,hasClose(r)?nf(r.net):'Нет закрытий',hasClose(r)?nf(r.dd):'Нет данных'].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
- field('private').hidden=false
+ field('private').hidden=section!=='stats'
  const box=field('strategy');box.hidden=!stats.matrix
  if(stats.matrix){
  const rules={D:'Скачок цены',E:'Полосы и RSI',DE:'Скачок и RSI','16':'Третья свеча','16D':'Третья свеча и скачок'}
@@ -96,12 +122,13 @@ function drawReport(stats,source="import") {
  view=source
  field('write').disabled=view==='widget'
  if(result.matrix)strategyTable(box,result.matrix)
+ if(view==='widget')Plan.update(result.total)
 }
 field('upload').onchange=async e=>{
  try{
   const file=e.target.files[0]
   if(!file||file.size>30000000)throw Error()
   drawReport(JSON.parse(await file.text()).stats)
-  field('notice').textContent='Отчёт загружен локально. Таблица содержит только агрегаты.'
- }catch{field('notice').textContent='Нужен экспорт JSON с наблюдениями.'}
+  scope='personal';field('personalTab').click();field('notice').textContent='Импортированный отчёт. Автообновление приостановлено.';field('fileStatus').textContent='Файл открыт.'
+ }catch{field('fileStatus').textContent='Нужен экспорт JSON с наблюдениями.'}
 }
