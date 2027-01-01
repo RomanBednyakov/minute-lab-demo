@@ -2,12 +2,12 @@
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minute Lab   Лаборатория сигналов</title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=2.0.1">
 </head><body>
-<header><div class="wrap top"><b><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</b><span id="status">Учебный режим</span><a href="calculator.html?v=2.0.0">Калькулятор</a></div></header>
+<header><div class="wrap top"><b><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</b><span id="status">Учебный режим</span><a href="calculator.html?v=2.0.1">Калькулятор</a></div></header>
 <main class="wrap">
 <section id="binding" hidden><h2>Привязка Minute Lab</h2><p>Разреши только своему виджету сохранять приватные сводки в профиле. Убедись, что запрос открыт кнопкой в установленном расширении. Подробный журнал остаётся в Chrome.</p><p id="request"></p><button id="bind">Подтвердить привязку</button><p id="bindResult" role="status"></p></section>
-<div class="pagehead"><div><h1>Рынки</h1><p class="caption">Демо Binarium. Пять стратегий на сроках от 1 до 5 минут.</p></div><a href="minute-lab-widget.zip?v=2.0.0" class="button">Скачать виджет</a></div>
+<div class="pagehead"><div><h1>Рынки</h1><p class="caption">Демо Binarium. Пять стратегий на сроках от 1 до 5 минут.</p></div><a href="minute-lab-widget.zip?v=2.0.1" class="button">Скачать виджет</a></div>
 <details><summary>Как запустить наблюдение</summary>
 <ol><li>Для первой установки распакуй ZIP. В Chrome открой управление расширениями, включи режим разработчика и загрузку распакованного расширения. Выбери папку с manifest.json.</li>
 <li>Открой Minute Lab. Для доступа к сводкам один раз нажми «Привязать профиль» в том же браузере, где подтверждён владелец, затем «Подтвердить привязку». Личный журнал создаётся отдельно от локального профиля.</li>
@@ -16,7 +16,7 @@
 <div class="row"><h2>Личный отчёт</h2><label class="button">Открыть JSON<input hidden id="upload" type="file" accept=".json,application/json"></label></div>
 <p class="caption" id="notice">Сводка виджета появляется после привязки. Файл JSON можно открыть для отдельной проверки.</p>
 <section id="private" hidden><div class="numbers" id="numbers"></div><p id="dates"></p>
-<div class="sheet"><table><thead><tr><th>Актив</th><th>Наблюдения</th><th>Пробелы</th><th>Сигналы</th><th>Пропуск</th><th>Выбор</th><th>В / П / Вз</th><th>Ждём / нет</th><th>Итог</th><th>Просадка</th></tr></thead><tbody id="report"></tbody></table></div></section>
+<div class="sheet"><table><thead><tr><th>Актив</th><th>Наблюдения</th><th>Пробелы</th><th>Сигналы</th><th>Пропуск</th><th>Выбор</th><th>Победы</th><th>Потери</th><th>Возвраты</th><th>Открыто</th><th>Нет цены</th><th>Итог</th><th>Просадка</th></tr></thead><tbody id="report"></tbody></table></div></section>
 <section id="strategy" hidden></section><section id="cloud"><h2>Профиль</h2><p id="cloudMessage" role="status">Подключение доступно только владельцу. Без входа можно смотреть отчёт на устройстве.</p>
 <details id="owner"><summary>Подключение устройства</summary><div id="pair"><p>Для первичной привязки нужен клиентский идентификатор проекта Firebase. Вход привязан к текущему браузеру. Не очищай данные сайта до резервного копирования.</p>
 <label>Клиент Firebase <input type="password" id="clientConfig" autocomplete="off"></label> <button id="connect">Подключить профиль</button></div><p>Код устройства <code id="device"></code></p></details>
@@ -28,4 +28,4 @@
 <p class="caption">Модель сократила число сигналов и ухудшила оценку вероятности. Оставили её для параллельной проверки. Данные не подтверждают прибыль на Binarium или OTC.</p>
 <details><summary>Как интерпретировать цифры</summary><p>Правило D   скачок от трёх стандартных отклонений в направлении наклона EMA60. Правило E   крайняя зона RSI14 и выход к внешней границе полос Боллинджера 20/2,5. Прогноз на возврат. Данные доступны только до закрытия сигнальной минуты. Для цен спота обе границы сдвинуты на пять секунд с неблагоприятной поправкой к разности на 0,005% цены входа.</p><p>В учебных наблюдениях OTC используются только показания экрана. Размер виртуальной позиции задаётся в виджете. Модельный результат не равнозначен исполненной сделке.</p></details></main>
 <footer class="wrap">Minute Lab. Только исследование без отправки заявок.</footer>
-<script src="report.js?v=2.0.0"></script><script src="account.js?v=2.0.0"></script></body></html>
+<script src="report.js?v=2.0.1"></script><script src="account.js?v=2.0.1"></script></body></html>

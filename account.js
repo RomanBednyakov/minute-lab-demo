@@ -5,7 +5,7 @@ let client=null
 async function openProfile(key){
  const {initializeApp,getApps}=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js')
  const {getAuth,signInAnonymously}=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js')
- const {getDatabase,ref,get,update,increment}=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js')
+ const {getDatabase,ref,get,update,increment,onValue}=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js')
  const app=getApps()[0]||initializeApp({apiKey:key,authDomain:'minute-lab-demo.firebaseapp.com',projectId:'minute-lab-demo',
  databaseURL:'https://minute-lab-demo-default-rtdb.firebaseio.com',appId:'1:439937751678:web:36d66082a15c47d9f4162f'})
  const auth=getAuth(app)
@@ -23,7 +23,7 @@ async function openProfile(key){
   for(const entry of Object.values(totals))for(const k of totalsKeys)counts[k]=(counts[k]||0)+(entry[k]||0)
   field('aggregate').replaceChildren()
   const n=(counts.w||0)+(counts.l||0)
-  const entries=[['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?(100*counts.w/n).toFixed(2)+'%':'Нет исходов'],['Итог',(counts.net||0).toFixed(2)]]
+  const entries=[['Замеры',counts.samples||0],['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?nf(100*counts.w/n)+'% из '+n:'Нет исходов'],['Итог',nf(counts.net||0)]]
   for(const [name,value] of entries){
    const div=document.createElement('div'),b=document.createElement('b')
    div.textContent=name;b.textContent=value;div.append(b);field('aggregate').append(div)
@@ -45,7 +45,7 @@ async function openProfile(key){
  const widget=async()=>{
   const text=(await get(ref(db,'reports/'+user.uid))).val()
   if(text){
-   drawReport(JSON.parse(text))
+   drawReport(JSON.parse(text),'widget')
    field('notice').textContent='Личная сводка виджета. Время указано в UTC.'
   }
   return !!text
@@ -84,6 +84,14 @@ async function openProfile(key){
  field('buttons').hidden=false
  field('owner').hidden=true
  if(!currentReport&&!await widget()&&previous)drawReport(previous)
+ onValue(ref(db,'reports/'+user.uid),snapshot=>{
+  if(view!=='widget'||!snapshot.exists())return
+  try{
+   drawReport(JSON.parse(snapshot.val()),'widget')
+   field('notice').textContent='Личная сводка виджета. Обновляется автоматически.'
+   group().catch(()=>uidMessage('Не удалось обновить общий итог.'))
+  }catch{uidMessage('Неверный формат отчёта.')}
+ },()=>uidMessage('Автообновление приостановлено.'))
  uidMessage('Админ. Доступ подтверждён для текущего браузера.')
 }
 async function connectAccount(k){
@@ -102,7 +110,7 @@ field('write').onclick=async()=>{
  finally{field('write').disabled=false}
 }
 field('read').onclick=async()=>{
- try{const r=await client.read();if(r)drawReport(r);await client.group();uidMessage(r?'Личный отчёт получен.':'Отчётов пока нет.')}
+ try{const r=await client.read();if(r){drawReport(r);field('notice').textContent='Показан последний импорт. Автообновление приостановлено.'}await client.group();uidMessage(r?'Личный отчёт получен.':'Отчётов пока нет.')}
  catch{uidMessage('Не удалось получить отчёт.')}
 }
 if(localStorage.getItem('minute-lab-client'))connectAccount(localStorage.getItem('minute-lab-client'))
