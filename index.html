@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minute Lab · Лаборатория сигналов</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="wrap top"><b><i>Ⅲ</i> Minute Lab</b><span id="status">Исследование · 1–5 мин</span><a href="calculator.html">Калькулятор ↗</a></div></header>
+<main class="wrap"><p class="eyebrow">D + E &nbsp; / &nbsp; ВИРТУАЛЬНЫЕ ПОЗИЦИИ</p><h1>Пять графиков. Один выбор.</h1>
+<p>Анализируем момент после резкого движения цены. В каждой группе может быть открыта только одна виртуальная позиция.</p>
+<section class="hero"><div><span>Minute Lab для Chrome</span><strong>Демо OTC</strong><small>Пять графиков · таймер 5 мин · без заявок</small></div>
+<div class="download"><a href="minute-lab-widget.zip" class="button">Скачать виджет ↓</a><a href="calculator.html">Открыть архивный расчёт →</a></div></section>
+<details><summary>Как подключить виджет к локальной базе</summary><p>Запусти локальную программу Minute Lab через start.command. Для расширения используй папку widget из проекта или распакуй ZIP. В chrome://extensions выбери «Загрузить распакованное расширение». Расширение считывает только данные демографиков из фрейма терминала и обращается к локальному компьютеру. Для сбора нужна открытая вкладка на каждый инструмент.</p><p>Проверь режим «Демосчет» в каждой вкладке после загрузки страницы. Установи минутный график и таймер 5 мин. Открой боковую панель и включи сбор. Убери указатель с графика. При неверном режиме, сроке или активе запись остановится. Ни сайт, ни виджет не нажимают кнопки сделок.</p></details>
+<div class="row"><h2>Личный отчёт</h2><label class="button">Загрузить JSON<input hidden id="upload" type="file" accept=".json,application/json"></label></div>
+<p class="caption" id="notice">Открой экспорт demo.json из локального журнала. По умолчанию обработка идёт в браузере.</p>
+<section id="private" hidden><div class="numbers" id="numbers"></div><p id="dates"></p>
+<div class="sheet"><table><thead><tr><th>Актив</th><th>Наблюдения</th><th>Пробелы</th><th>Сигналы</th><th>Пропуск</th><th>Выбор</th><th>В / П / Вз</th><th>Ждём / нет</th><th>Итог</th><th>Просадка</th></tr></thead><tbody id="report"></tbody></table></div></section>
+<div id="cloud"></div>
+<h2>Сравнение с нейросетью</h2><p class="caption">BTC/USDT · 5 мин · условная выплата 88% · 2024–30.12.2026 · спот Binance</p>
+<div class="sheet"><table><thead><tr><th>Фильтр</th><th>Исходов</th><th>Побед</th><th>На 100 оборота</th><th>Итог в единицах</th></tr></thead><tbody>
+<tr><td>D + E</td><td>3 937</td><td>2 152</td><td>+2,76</td><td>+108,76</td></tr>
+<tr><td>D + E с MLP</td><td>2 724</td><td>1 495</td><td>+3,18</td><td>+86,60</td></tr></tbody></table></div>
+<p class="caption">Модель сократила число сигналов и ухудшила оценку вероятности. Оставили её для параллельной проверки. Данные не подтверждают прибыль на Binarium или OTC.</p>
+<details><summary>Как интерпретировать цифры</summary><p>Правило D — скачок от трёх стандартных отклонений в направлении наклона EMA60. Правило E — крайняя зона RSI14 и выход к внешней границе полос Боллинджера 20/2,5. Прогноз на возврат. Данные доступны только до закрытия сигнальной минуты. Для цен спота обе границы сдвинуты на пять секунд с неблагоприятной поправкой к разности на 0,005% цены входа.</p><p>В учебных наблюдениях OTC используются только показания экрана. Условный расчёт с одной единицей на позицию. Модельный результат не равнозначен исполненной сделке.</p></details></main>
+<footer class="wrap">Minute Lab · Для исследования · Без доступа к средствам</footer>
+<script src="report.js"></script></body></html>
