@@ -8,17 +8,25 @@
   menu:'Меню не открылось. Открой его вручную в шапке Binarium.',
   unconfirmed:'Подтверждения нет. Проверь счёт в шапке Binarium.',busy:'Дождись ответа терминала.'}
  const titles={demo:'Учебный счёт',real:'Реальный счёт'}
+ const hints={
+  menu_state:'Не удалось сверить выбор в меню. Закрой меню счёта в Binarium. Виджет проверит шапку ещё раз.',
+  header:'В шапке Binarium нет однозначной отметки счёта. Дождись загрузки терминала.',
+  hidden:'Вернись на вкладку Binarium, чтобы проверить счёт.',
+  busy:errors.busy,
+  terminal:'Открой терминал Binarium в этой вкладке.',
+  offline:'Нет связи с терминалом. Открой Binarium. Если обновил расширение, обнови вкладку и проверь выбранный счёт.'
+ }
  let view=null,pending=false,seq=0
  function note(text){el('walletNote').textContent=text}
  function collapse(){form.hidden=true;input.value='';toggle.textContent='Сменить';toggle.setAttribute('aria-expanded','false')}
- function render(next){
+ function render(next,reason='offline'){
   const changed=next?.id!==view?.id||next?.frame!==view?.frame||next?.mode!==view?.mode
-  if(changed){collapse();note('')}
+  if(changed||!next){collapse();note('')}
   view=next
   root.dataset.mode=next?.mode||'unknown'
   toggle.hidden=!next
   el('walletTitle').textContent=next?titles[next.mode]:'Счёт не определён'
-  el('walletHint').textContent=!next?'Открой терминал. После обновления расширения обнови и вкладку Binarium, затем проверь счёт.':
+  el('walletHint').textContent=!next?(hints[reason]||hints.header):
    next.mode==='real'?'Виджет не собирает данные с реального счёта.':'Сбор доступен только на учебном счёте.'
  }
  async function active(){
@@ -33,8 +41,10 @@
   try{
    const id=await active()
    const r=await chrome.tabs.sendMessage(id,{type:'readWalletMode'})
+   const stillActive=await active()===id
    if(serial!==seq||pending)return
-   if(!r?.frame||!r.ticket||!['real','demo'].includes(r.mode))throw Error('unknown')
+   if(!stillActive)return render(null,'hidden')
+   if(!r?.frame||!r.ticket||!['real','demo'].includes(r.mode))return render(null,r?.reason)
    render({...r,id})
   }catch{if(serial===seq&&!pending)render(null)}
  }
@@ -67,9 +77,12 @@
   finally{
    pending=false;toggle.disabled=false
    await refresh()
-   if(view?.id===before.id&&view?.frame===before.frame){
-    note(result?.ok&&result.mode===to&&view.mode===to?'Терминал подтвердил выбор.':errors[result?.error]||errors.unconfirmed)
-   }else note('Вкладка изменилась. Проверь счёт в терминале.')
+   // Missing data is not evidence that the user changed tabs.
+   if(view&&view.id===before.id&&view.frame===before.frame){
+    note(result?.ok&&result.mode===to&&view.mode===to?'Терминал подтвердил выбор.':
+     errors[result?.error]||hints[result?.error]||errors.unconfirmed)
+   }else if(view)note(view.id!==before.id?'Вкладка изменилась. Проверь счёт в терминале.':
+     'Терминал перезагрузился. Проверь выбранный счёт.')
   }
  }
  chrome.tabs.onActivated.addListener(()=>{collapse();render(null);refresh()})

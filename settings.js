@@ -2,6 +2,9 @@
 // Settings stay on this device. A disconnected browser only saves a draft.
 const Dashboard=(()=>{
  const key='minute-lab.v23.'
+ const build='2.6.2'
+ const switchable=['2.5.0','2.6.0','2.6.1',build]
+ const supported=['2.3.0',...switchable]
  const requested=location.hash.match(/^#widget=([a-p]{32})$/)?.[1]
  if(requested)history.replaceState(null,'',location.pathname+location.search)
  let owner='',peer='',cache,connected=false,updating=false,ready=false
@@ -30,6 +33,9 @@ const Dashboard=(()=>{
  function indicator(){
   field('status').textContent=connected?'Виджет подключён':owner?'Личный отчёт':'Локальный расчёт'
   field('status').dataset.on=connected
+  const upgrade=field('upgradeWidget')
+  upgrade.hidden=!connected||cache?.version===build||!supported.includes(cache?.version)
+  upgrade.textContent=upgrade.hidden?'':'В Chrome работает Minute Lab '+cache.version+'. Доступна версия '+build+'. Обнови расширение и вкладку Binarium, затем проверь выбранный счёт.'
   field('how').hidden=connected
   if(!connected)field('draft').hidden=true
   field('how').textContent=owner?'Как связать с виджетом':'Подключить виджет'
@@ -48,7 +54,7 @@ const Dashboard=(()=>{
   if(switching)throw Error('conflict')
   if(connected){
    const result=await send(msg)
-   cache=result;store(result)
+   cache=result;store(result);indicator()
    if(msg.type==='planSave'){localStorage.removeItem(profileKey()+'.draft');field('draft').hidden=true}
    return result
   }
@@ -62,7 +68,7 @@ const Dashboard=(()=>{
   peer=id
   try{
    const v=await send({type:'planRead'})
-   if(Plan.isBusy()||Plan.isDirty()||!['2.3.0','2.5.0','2.6.0','2.6.1'].includes(v.version)||Plan.validate(v.config))return
+   if(Plan.isBusy()||Plan.isDirty()||!supported.includes(v.version)||Plan.validate(v.config))return
    const target=v.slot||1
    if(target!==slot){
     if(!v.slot)return
@@ -99,7 +105,7 @@ const Dashboard=(()=>{
   Accounts.render(slot,true)
   try{
    if(connected){
-    if(!['2.5.0','2.6.0','2.6.1'].includes(cache.version))throw Error('Для переключения обнови виджет до версии 2.6.1.')
+    if(!switchable.includes(cache.version))throw Error('Для переключения обнови виджет до версии '+build+'.')
     const v=await send({type:'planSelect',from:slot,to})
     if(v.slot!==to)throw Error('conflict')
     activate(to);cache=v;store(v);Plan.use(save,v,true)
@@ -121,12 +127,14 @@ const Dashboard=(()=>{
     const v=await send({type:'planRead'})
     if(Plan.isBusy()||Plan.isDirty())return
     if((v.slot||1)!==slot){
-     activate(v.slot||1);cache=v;store(v);Plan.use(save,v,true)
+     activate(v.slot||1);cache=v;store(v);Plan.use(save,v,true);indicator()
      if(client)client.display()
      return
     }
     if(v.revision!==cache.revision||v.locked!==cache.locked)store(v)
+    const changed=v.version!==cache.version
     cache=v;Plan.populate(v,true)
+    if(changed)indicator()
    }else if(owner&&peer)await link(peer)
   }catch{
    if(Plan.isDirty()||Plan.isBusy())return

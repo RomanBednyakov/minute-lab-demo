@@ -36,6 +36,19 @@ const WalletMode=(()=>{
   ensure(normalize(label.title)===title[mode]&&labels[mode].includes(normalize(label.innerText)))
   return {mode,label}
  }
+ // The real wallet name has an eye icon inside its span. The second span
+ // contains the balance and must never be treated as a selectable caption.
+ function isCaption(el,key){
+  if(!shown(el))return false
+  if(el.children.length){
+   const icon=el.firstElementChild
+   if(key!=='real'||el.children.length!==1||icon.localName!=='svg'||
+    icon.namespaceURI!=='http://www.w3.org/2000/svg'||icon.textContent.trim()||
+    icon.querySelector('a,foreignObject,script,text'))return false
+  }
+  const direct=Array.from(el.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('')
+  return normalize(direct)===rowName[key]&&normalize(el.innerText)===rowName[key]
+ }
  function menu(mode){
   const menus=document.querySelectorAll('.wallet-menu .wallet-menu-body')
   if(!menus.length)return null
@@ -48,17 +61,17 @@ const WalletMode=(()=>{
    const row=single(list,':scope > .wallet.'+(key==='demo'?'--demo':'--main'))
    ensure(!row.matches('.--demo.--main')&&row.classList.contains('--active')===(key===mode))
    const name=single(row,':scope > .wallet-content > .wallet-name')
-   const text=Array.from(name.querySelectorAll(':scope > span')).filter(el=>
-    !el.children.length&&shown(el)&&normalize(el.innerText)===rowName[key])
+   const text=Array.from(name.querySelectorAll(':scope > span')).filter(el=>isCaption(el,key))
    ensure(text.length===1)
    result[key]=text[0]
   }
   return result
  }
  function read(){
-  ensure(terminal())
-  const {mode,label}=header()
-  return {mode,label,menu:menu(mode)}
+  ensure(terminal(),'terminal')
+  let h
+  try{h=header()}catch{throw Error('header')}
+  try{return {...h,menu:menu(h.mode)}}catch{throw Error('menu_state')}
  }
  function current(){
   if(busy)return 'unknown'
@@ -68,8 +81,12 @@ const WalletMode=(()=>{
  document.addEventListener('visibilitychange',invalidate)
  window.addEventListener('pagehide',invalidate)
  function preview(){
-  const mode=current()
-  if(mode==='unknown'||document.visibilityState!=='visible'){issued=null;return {mode:'unknown'}}
+  let mode
+  try{
+   ensure(!busy,'busy')
+   ensure(document.visibilityState==='visible','hidden')
+   mode=read().mode
+  }catch(e){issued=null;return {mode:'unknown',reason:e.message,frame}}
   if(!issued||issued.mode!==mode||Date.now()-issued.at>6000)
    issued={mode,at:Date.now(),ticket:crypto.randomUUID(),frame}
   return {...issued}
@@ -78,7 +95,7 @@ const WalletMode=(()=>{
   ensure(shown(el)&&!el.closest('a,button,form,[disabled],[aria-disabled=true],.--disabled,.disabled'),'blocked')
   const box=el.getBoundingClientRect()
   const top=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)
-  ensure(top&&(top===el||el.contains(top))&&getComputedStyle(el).pointerEvents!=='none','blocked')
+  ensure(top===el&&getComputedStyle(el).pointerEvents!=='none','blocked')
   el.click()
  }
  const delay=()=>new Promise(resolve=>setTimeout(resolve,80))
@@ -105,7 +122,9 @@ const WalletMode=(()=>{
      await delay();check()
      const h=header()
      ensure(h.label===before.label&&h.mode===m.from,'changed')
-     if(document.querySelector('.wallet-menu .wallet-menu-body .wallet-list > .wallet.--active'))break
+     // The list can mount before its captions and selection are visible.
+     // Retry reads only. A partial or contradictory list grants no action.
+     try{if(menu(h.mode))break}catch{}
     }
    }
    check()

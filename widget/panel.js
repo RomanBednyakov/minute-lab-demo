@@ -3,7 +3,7 @@ const ui=id=>document.getElementById(id)
 const num=x=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:2})
 const time=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
 let slot=1,profile='',running=false,loading=false,team=false,changing=false
-ui('dashboard').href='https://romanbednyakov.github.io/minute-lab-demo/#widget='+chrome.runtime.id
+ui('dashboard').href='https://romanbednyakov.github.io/minute-lab-demo/?v='+ui('build').textContent+'#widget='+chrome.runtime.id
 function row(root,name,value){
  const div=document.createElement('div'),span=document.createElement('span'),b=document.createElement('b')
  span.textContent=name;b.textContent=value;div.append(span,b);root.append(div)
