@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Minute Lab · демонаблюдения",
-  "description": "Наблюдение за учебными графиками. Смена счёта Binarium по команде пользователя. Без отправки заявок.",
-  "version": "2.7.0",
+  "description": "Учебные графики и виртуальные позиции. По отдельной команде можно включить отправку на демосчёт Binarium.",
+  "version": "2.8.0",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
@@ -21,7 +21,8 @@
       ],
       "js": [
         "wallet-mode.js",
-        "observe.js"
+        "observe.js",
+        "demo-form.js"
       ],
       "all_frames": true,
       "run_at": "document_idle"

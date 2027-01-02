@@ -25,7 +25,7 @@ const Plan=(()=>{
  let state=null,mode='fixed',terms=[],rules=[],dirty=false,ready=false,queue=false,totals=null,adapter,online=false
  $('plan').innerHTML=''+
  '<section class="balanceCard"><div class="horizon" aria-hidden="true"></div>'+
- '<div class="balanceTop"><span id="balanceLabel">Виртуальный баланс</span><span class="demoTag">Демо</span></div>'+
+ '<div class="balanceTop"><span id="balanceLabel">Виртуальный баланс</span><span class="demoTag">Расчёт</span></div>'+
  '<div class="big"><strong id="sum">Загрузка</strong> <span>ед.</span></div>'+
  '<p id="balanceText">Расчёт Minute Lab</p>'+
  '<div class="outcomes"><div>Ставка<b id="singleSize"></b></div><div>Закрыто<b id="closedCount"></b></div><div>Результат<b id="planResult"></b></div></div></section>'+
@@ -118,7 +118,7 @@ const Plan=(()=>{
  }
  function update(stats){if(!state?.portfolio){totals=stats;paint()}}
  function err(e){
-  const errors={upgrade:'Обнови Minute Lab до версии 2.7.0. Этот виджет не поддерживает управление ставкой.',busy:'Завершается расчёт минуты. Повтори через несколько секунд.',settings:'Проверь сумму и сроки.',conflict:'Настройки уже изменились. Обнови страницу.',balance:'После первой позиции стартовый баланс зафиксирован.'}
+  const errors={upgrade:'Обнови Minute Lab до версии 2.8.0. Этот виджет не поддерживает управление ставкой.',busy:'Завершается расчёт минуты. Повтори через несколько секунд.',settings:'Проверь сумму и сроки.',conflict:'Настройки уже изменились. Обнови страницу.',balance:'После первой позиции стартовый баланс зафиксирован.'}
   return errors[e?.message]||'Не удалось сохранить. Проверь связь с виджетом.'
  }
  $('riskToggle').onclick=()=>{policy=policy==='off'?'protect':'off';modify()}

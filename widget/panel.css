@@ -39,3 +39,18 @@ footer{color:var(--soft);font-size:12px;text-align:center;padding:4px 0}
 #walletCommand>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px;margin-top:7px}
 #walletText{font:inherit;font-size:15px;min-width:0;width:100%;border:1px solid #afc1be;border-radius:10px;padding:8px 10px}
 #walletText:focus-visible{outline:2px solid #187259}
+
+#demoBox h2{font-size:16px;margin:0}
+#demoBox .flexLine{flex-wrap:wrap;gap:6px}
+#demoState{font-size:12px;color:var(--soft)}
+#demoBox[data-armed=true] #demoState{color:#096952}
+#demoBox p{color:var(--soft);font-size:12px;line-height:1.55;margin:7px 0 0;overflow-wrap:anywhere}
+#demoBox p:empty{display:none}
+#demoBox #demoAlert{color:#914509}
+#demoBox #demoLast{border-top:1px solid var(--border);padding-top:8px}
+.demoActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.demoActions button{flex:1 1 112px;font-size:13px;font-weight:600;min-height:40px;padding:8px}
+#demoStop{color:#914509;border-color:#dea966}
+#confirmDemo{padding-top:6px;margin-top:8px;border-top:1px solid var(--border)}
+#confirmDemo #confirmText{color:#25413c}
+#demoBox:has(#confirmDemo:not([hidden])) > .demoActions{display:none}

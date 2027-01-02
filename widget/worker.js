@@ -1,5 +1,5 @@
 'use strict'
-importScripts('accounts.js','sizing.js','study.js','db.js','profile.js')
+importScripts('accounts.js','sizing.js','study.js','db.js','profile.js','demo-session.js')
 // No window-wide panel. Only a toolbar click can open this tab's instance.
 const panelPath=id=>'index.html?tabId='+id
 const setup=()=>Promise.all([
@@ -92,6 +92,7 @@ async function tell(tab,run){
  try{return await chrome.tabs.sendMessage(tab,{type:'observerRun',run})}catch{return null}
 }
 async function stop(tab,reason){
+ await DemoSession.cancel(tab)
  const list=await runs()
  if(list[tab]){
   delete list[tab]
@@ -101,6 +102,7 @@ async function stop(tab,reason){
  await clearTab(tab,null,reason)
 }
 async function stopAll(){
+ await DemoSession.cancel()
  const list=await runs()
  await chrome.storage.session.remove('runs')
  await Promise.all(Object.keys(list).map(id=>tell(Number(id),null)))
@@ -134,6 +136,10 @@ async function control(msg,tab){
 }
 async function handle(msg,sender,internal){
  const tab=internal?panelId(sender.url):sender.tab.id
+ if(internal&&msg.type==='demoOff'&&tab!==null){
+  await DemoSession.cancel(msg.all===true?null:tab)
+  return {ok:true}
+ }
  if(internal&&msg.type==='selectSlot'){
   const target=await select(await selected(),msg)
   return {ok:true,slot:target.slot}
@@ -146,10 +152,18 @@ async function handle(msg,sender,internal){
  if(!internal&&!entry)return {ok:false}
  if(!internal&&msg.type!=='observerState'&&(!msg.run||msg.run!==entry.run))return {ok:false}
  const p=await selected()
+ if(internal&&msg.type==='demoTimer')return DemoSession.adjust(msg,p,tab,entry)
+ if(internal&&msg.type==='demoArm')return DemoSession.start(msg,p,tab,entry)
  const enabled=entry?.owner===p.id
  if(!internal&&!enabled)return {ok:false}
  if(!internal&&msg.type==='observerState')return {ok:true,run:entry.run}
+ if(!internal&&msg.type==='demoReset'){
+  await DemoSession.reset(tab,sender.documentId,msg.token)
+  return {ok:true}
+ }
  if(!internal&&msg.type==='close'){
+  if(msg.reason==='unverified_mode')await DemoSession.cancel()
+  else if(['left','timer','recreated','interval','market'].includes(msg.reason))await DemoSession.cancel(tab)
   const active=(await chrome.storage.session.get('active')).active?.[tab]
   if(active)await clearTab(tab,sender.documentId,msg.reason)
   else if(msg.reason!=='unverified_mode'){
@@ -185,6 +199,14 @@ async function handle(msg,sender,internal){
   if(msg.type==='beat'&&last&&now()-last<5)return {ok:true}
  }
  const x=await Journal.change(p.id,now(),msg.type==='sample'?row:null,internal&&msg.type==='save'?msg.config:null,msg.type==='export')
+ if(internal&&msg.type==='save')await DemoSession.cancel()
+ // Only the content script's fresh clock can trigger a dispatch. Opening
+ // a report, exporting, or a request from the website cannot do this.
+ if(!internal)try{await DemoSession.check(p,list,x)}catch{
+  // Fail closed on a storage/transport problem, preserve the committed journal.
+  await DemoSession.cancel()
+ }
+ delete x.fresh
  if(!internal&&x.duplicate)await note(p.id,row.slot,'duplicate',row.asset)
  await chrome.storage.session.set({flushAt:now()})
  const on=Object.values(list).some(v=>v.owner===p.id)
@@ -203,6 +225,7 @@ async function handle(msg,sender,internal){
  const synced=p.cloud?(await Journal.get('synced'))?.time:null
  x.diagnostics=await Journal.diagnostic(p.id,null,msg.type==='export')
  const here=enabled&&active[tab]?.owner===p.id
+ Object.assign(x,await DemoSession.describe(p,tab,entry,active[tab],x,msg.type==='export'))
  return {ok:true,profile:p.id,slot:p.slot,locked:x.stats.total.chosen>0,role:p.role,paired:p.cloud,
   synced,enabled,anyRunning:on,here,lastSeen:here?active[tab].seen:null,...x}
 }
@@ -210,8 +233,8 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(sender.id!==chrome.runtime.id||!msg||sender.tab?.incognito)return false
  const internal=panelId(sender.url)!==null||['index.html','journal.html'].some(path=>sender.url===chrome.runtime.getURL(path))
  if(internal){
-  if(!['selectSlot','resume','planSave','status','save','link','export','pause','team'].includes(msg.type))return false
- }else if(!['observerState','sample','beat','close'].includes(msg.type)||!sender.frameId||(sender.documentLifecycle&&sender.documentLifecycle!=='active')||!Number.isInteger(sender.tab?.id)||
+  if(!['demoTimer','demoOff','demoArm','selectSlot','resume','planSave','status','save','link','export','pause','team'].includes(msg.type))return false
+ }else if(!['demoReset','observerState','sample','beat','close'].includes(msg.type)||!sender.frameId||(sender.documentLifecycle&&sender.documentLifecycle!=='active')||!Number.isInteger(sender.tab?.id)||
   !/^https:\/\/binarium\.com\/assets\/terminal\/app\/base\/index\.html(?:[?#]|$)/.test(sender.url||''))return false
  return complete(()=>handle(msg,sender,internal),reply)
 })
@@ -229,9 +252,10 @@ async function changePlan(msg,sender=null){
  const cfg=save?Study.config(msg.config):null
  if(cfg?.mode==='percent'&&cfg.balance*cfg.amount<0.5)throw Error('settings')
  const x=await Journal.change(p.id,now(),null,cfg,false,edit)
+ if(save)await DemoSession.cancel()
  const {w,l,refund,net}=x.stats.total
  return {ok:true,portfolio:{w,l,refund,net,pending:x.stats.total.pending},cycle:x.cycle,config:x.config,revision:x.revision,locked:x.stats.total.chosen>0,
-  role:p.role,slot:p.slot,version:'2.7.0',progress:x.progress,enabled:await anyRun(p)}
+  role:p.role,slot:p.slot,version:'2.8.0',progress:x.progress,enabled:await anyRun(p)}
 }
 chrome.runtime.onMessageExternal.addListener((msg,sender,reply)=>{
  if(!msg||!sender.tab||sender.tab.incognito||sender.frameId!==0||
@@ -250,7 +274,7 @@ async function forget(tab){
 }
 chrome.tabs.onRemoved.addListener(tab=>{serialize(()=>forget(tab))})
 chrome.tabs.onUpdated.addListener((tab,change)=>{
- if(change.status==='loading')serialize(()=>clearTab(tab,null,'loading'))
+ if(change.status==='loading')serialize(async()=>{await DemoSession.cancel(tab);await clearTab(tab,null,'loading')})
  if(change.status==='complete')serialize(async()=>{
   const options=await chrome.sidePanel.getOptions({tabId:tab}).catch(()=>null)
   if(options?.path!==panelPath(tab)&&!(await runs())[tab])return

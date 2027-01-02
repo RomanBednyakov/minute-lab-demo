@@ -145,7 +145,15 @@ function readWallet(){
     read(unique('.wallet-name > div[title="Баланс демосчета"]',info)).toUpperCase()!=='ДЕМОСЧЕТ')return null
    const raw=read(unique('.balance-amount',info))
    if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}\s*₽$/.test(raw)||read(unique('.bet-symbol'))!=='₽')return null
-   const balance=money(raw.replace(/[,\s₽]/g,'')),amount=money(unique('input.bet-input').value)
+   const inputs=document.querySelectorAll('input.bet-input')
+   if(inputs.length!==1||!inputs[0].isConnected||!inputs[0].getClientRects().length)return null
+   const input=inputs[0],amount=money(input.value),balance=money(raw.replace(/[,\s₽]/g,''))
+   // The terminal keeps the editable input transparent until focus.
+   // In that state require the visible, matching amount in the same control.
+   if(!visible(input)){
+    const host=input.closest('.bet-value-input')
+    if(!host||!visible(host)||money(read(unique('.bet-value-label',host)))!==amount)return null
+   }
    if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(amount)||!amount)return null
    return {balance,amount}
   }catch{return null}

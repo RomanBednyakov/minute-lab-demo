@@ -59,8 +59,9 @@ async function refresh(){
   ui('enable').textContent=running?'Пауза':'Начать'
   ui('enable').classList.toggle('primary',!running)
   ui('state').textContent=!running?'На паузе':x.here?'Идёт наблюдение':'Ждём учебный график'
-  ui('seen').textContent=x.here&&x.lastSeen?'Замер в '+time(x.lastSeen*1000):running?'Пауза только для этой вкладки':'Запуск только для этой вкладки'
+  ui('seen').textContent=x.here?(x.lastSeen?'Замер в '+time(x.lastSeen*1000):'Текущая вкладка'):running?'Пауза только для этой вкладки':'Запуск только для этой вкладки'
   markets(x)
+  DemoUI.update(x)
   ui('why').textContent=Accounts.why(t,x.progress)
   ui('pred').textContent=Accounts.predictions([x.stats],x.config.terms.includes(5)?5:x.config.terms[0])
   ui('link').hidden=x.paired
@@ -79,6 +80,7 @@ async function refresh(){
   }
   ui('error').hidden=true
  }catch{
+  DemoUI.update(null)
   profile='';Accounts.render(slot,true);Plan.suspend()
   ui('plan').hidden=true
   ui('state').textContent='Нет связи';ui('enable').disabled=true
@@ -111,4 +113,5 @@ ui('enable').onclick=()=>action(running?'pause':'resume')
 ui('link').onclick=()=>action('link')
 chrome.storage.onChanged.addListener((d,area)=>{if((area==='local'&&Object.keys(d).some(k=>k.startsWith('paperSlot.')))||(area==='session'&&d.runs))refresh()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+DemoUI.bind()
 refresh();setInterval(()=>{if(!document.hidden)refresh()},5000)

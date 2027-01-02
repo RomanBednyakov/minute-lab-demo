@@ -60,6 +60,8 @@ const Journal=(()=>{
    if(dirty)db.states.put(state,id)
    const result={cycle:s.cycle||null,revision:state.revision||0,candidate:s.pending.find(e=>e.chosen),duplicate,stats:Study.report(s),config:state.cfg,waiting:state.batch?.rows.length||0,dirty}
    result.progress=Accounts.progress(s,state.cfg)
+   // Only the worker sees this list. It can be longer than the 40-row UI preview.
+   result.fresh=s.pending.filter(e=>e.minute===s.end&&e.ts<=now&&now-e.ts<=25)
    if(exportAll){
     const range=IDBKeyRange.bound([id],[id,[]])
     result.observations=await request(db.bars.getAll(range))
@@ -93,5 +95,24 @@ const Journal=(()=>{
    }))
   })
  }
- return {get,put,change,diagnostic,summaries}
+ // Store one reservation for the whole browser and one private record for
+ // this profile in a single transaction. An interrupted attempt is never replayed.
+ async function reserve(id,row){
+  return use(['auth'],'readwrite',async({auth})=>{
+   const lock=await request(auth.get('demoLock'))
+   if(lock&&(lock.minute>=row.minute||lock.until>row.ts))return false
+   auth.put({minute:row.minute,until:row.ts+row.term*60+10},'demoLock')
+   auth.add(row,[id,'demo',row.minute])
+   return true
+  })
+ }
+ function attempts(id,full=false){
+  return use(['auth'],'readonly',async({auth})=>{
+   const range=IDBKeyRange.bound([id,'demo'],[id,'demo',[]])
+   if(full)return request(auth.getAll(range))
+   const cursor=await request(auth.openCursor(range,'prev'))
+   return cursor?[cursor.value]:[]
+  })
+ }
+ return {get,put,change,diagnostic,summaries,reserve,attempts}
 })()

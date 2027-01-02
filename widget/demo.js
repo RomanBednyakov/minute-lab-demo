@@ -28,10 +28,13 @@ for(let d=1;d<=5;d++){
 }
 async function refresh(){
  try{
- const {ok,stats:r,diagnostics=[],slot,profile,progress}=await chrome.runtime.sendMessage({type:'status'})
+ const {ok,stats:r,diagnostics=[],attempts=[],slot,profile,progress}=await chrome.runtime.sendMessage({type:'status'})
  if(!ok||!r)throw Error('profile')
  el('journalUser').textContent=Accounts.title(slot)
  el('progress').textContent=Accounts.why(r.total,progress)
+ const attempt=attempts.at(-1)
+ el('lastAttempt').textContent=attempt?[new Date(attempt.ts*1000).toISOString().slice(0,19)+' UTC',attempt.asset,
+  attempt.side===1?'Вверх':'Вниз',attempt.term+' мин',attempt.stake+' ₽',attempt.payout+'%',DemoUI.result(attempt)].join(', '):'Попыток пока нет.'
  current=profile
  lines(el('diagnostics'),diagnostics.map(d=>[new Date(d.ts*1000).toISOString().slice(11,19),d.slot,d.asset||'Нет данных',why[d.reason]||d.reason]))
  stat=r
@@ -49,7 +52,7 @@ async function refresh(){
  draw()
  }catch(e){
   stat=null;current=''
-  for(const id of ['journalUser','progress','diagnostics','total','summary','tabs','time','events','quick','matrix','notice'])el(id).replaceChildren()
+  for(const id of ['lastAttempt','journalUser','progress','diagnostics','total','summary','tabs','time','events','quick','matrix','notice'])el(id).replaceChildren()
   el('status').textContent='Журнал недоступен. Проверь профиль и заново открой журнал.'
  }
 }
@@ -64,8 +67,8 @@ for(const fmt of ['json','csv'])el(fmt).onclick=async()=>{
   if(!current)throw Error('profile')
   const x=await chrome.runtime.sendMessage({type:'export',profile:current})
   if(!x?.ok)throw Error('export')
-  const {stats,observations,events,buffer,config,diagnostics=[]}=x
-  const data={stats:{...stats,active:stats.active.map(({cash,...v})=>v)},observations,events,buffer,config,diagnostics}
+  const {stats,observations,events,buffer,config,diagnostics=[],attempts=[]}=x
+  const data={stats:{...stats,active:stats.active.map(({cash,...v})=>v)},observations,events,buffer,config,diagnostics,attempts}
   const text=fmt==='csv'?LabExport.encode(data,strategyLabels,why):JSON.stringify(data)
   url=URL.createObjectURL(new Blob([text],{type:fmt==='csv'?'text/csv;charset=utf-8':'application/json'}))
   const link=document.createElement('a')

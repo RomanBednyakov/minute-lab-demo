@@ -3,9 +3,9 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minute Lab. Мой счёт</title>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="panel.css">
-<script defer src="accounts.js"></script><script defer src="sizing.js"></script><script defer src="plan.js"></script><script defer src="panel.js"></script><script defer src="wallet-panel.js"></script></head>
+<script defer src="accounts.js"></script><script defer src="sizing.js"></script><script defer src="plan.js"></script><script defer src="demo-ui.js"></script><script defer src="panel.js"></script><script defer src="wallet-panel.js"></script></head>
 <body data-surface="widget"><main>
-<header class="topbar"><span class="logo"><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</span><small id="build" aria-label="Версия расширения">2.7.0</small></header>
+<header class="topbar"><span class="logo"><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</span><small id="build" aria-label="Версия расширения">2.8.0</small></header>
 <div class="userSelect" role="group" aria-label="Профиль Minute Lab"><button type="button" data-user="1" aria-pressed="true" disabled>Пользователь 1 (тест)</button><button type="button" data-user="2" aria-pressed="false" disabled>Пользователь 2</button></div><p id="switchNote" class="bad" role="status" hidden></p>
 <section class="surface" id="walletMode" data-mode="unknown">
 <div class="flexLine"><div><small>Binarium в этой вкладке</small><h2 id="walletTitle">Проверяем счёт</h2></div>
@@ -18,6 +18,13 @@
 <div id="session"><div><b id="state" role="status">Загрузка</b><small id="seen"></small></div><button id="enable" disabled>Начать</button></div>
 <p class="bad" role="alert" id="startNote" hidden></p>
 <p class="bad" role="alert" id="error" hidden></p>
+<section class="surface" id="demoBox">
+<div class="flexLine"><h2>Демосделки Binarium</h2><b id="demoState">Выключены</b></div>
+<p id="demoDetails"></p>
+<div class="demoActions"><button type="button" id="demoTimer" hidden>Настроить таймер</button><button type="button" id="demoTrial" disabled>Один тест</button><button type="button" id="demoMirror" disabled>По портфелю</button><button type="button" id="demoStop" hidden>Отключить здесь</button><button type="button" id="demoAllOff" hidden>Отключить везде</button></div>
+<div id="confirmDemo" hidden>
+<p id="confirmText"></p><div class="demoActions"><button id="demoBack" type="button">Отмена</button><button type="button" class="primary" id="demoYes">Включить</button></div></div>
+<p id="demoAlert" role="alert"></p><p id="demoLast" role="status"></p></section>
 <div id="plan"></div><section class="surface explain"><h2>Виртуальный портфель</h2><p id="why"></p><p id="pred"></p></section>
 <section class="surface" id="screen"><div class="flexLine"><h2>Учебные вкладки</h2><span id="active"></span></div>
 <p class="hint" id="cash"></p><div id="monitored"></div><p id="next"></p></section>
@@ -25,5 +32,5 @@
 
 <details><summary>Статистика</summary><div class="seg"><button id="personal" aria-pressed="true">Личная</button><button id="team" aria-pressed="false" disabled>Общая</button></div><div id="metrics"></div></details>
 <details><summary>Как это работает</summary><button id="link" hidden>Подключить облако</button><p id="cloudState"></p><p>Открой Minute Lab и нажми «Начать» отдельно на каждой нужной вкладке. Для остановки нажми «Пауза» на той же вкладке. Нужны демосчёт, свечи 1m и таймер от 1 до 5 минут. Убери указатель с графика. Если режим счёта не подтверждён, график исключается.</p>
-<p>Для выбора нужны 50 закрытых исходов по одному рынку, сроку и правилу с известной выплатой и положительной оценкой. Сделки моделируются в Minute Lab. «Сменить» переключает счёт в открытом терминале. Проверь выбор на остальных вкладках. Сделки в Binarium не отправляются.</p><a href="calculator.html" target="_blank" rel="noopener">Калькулятор Binance</a></details>
+<p>Для выбора нужны 50 закрытых исходов по одному рынку, сроку и правилу с известной выплатой и положительной оценкой. Сделки моделируются в Minute Lab. «Сменить» переключает счёт в открытом терминале. Проверь выбор на остальных вкладках. Демосделки включаются отдельно на каждой учебной вкладке на срок до двух часов. Перед сменой счёта останови их на всех вкладках. После обновления страницы включи снова. Подтверждение и результат проверяй в истории Binarium.</p><a href="calculator.html" target="_blank" rel="noopener">Калькулятор Binance</a></details>
 </main></body></html>

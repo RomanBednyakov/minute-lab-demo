@@ -2,7 +2,7 @@
 // A pure transformation, intentionally independent of the UI, storage and Chrome.
 const LabExport=(()=>{
  const csvLib=typeof module==='object'?require('./papaparse.min.js'):Papa
- const groups=['observations','events','buffer','diagnostics']
+ const groups=['observations','events','buffer','diagnostics','attempts']
  function encode(data,strategies,reasons){
   const rows=[]
   for(const kind of groups)for(const record of data[kind]||[]){
@@ -13,6 +13,7 @@ const LabExport=(()=>{
     decision:record.chosen?'Выбран':'Пропуск',explanation:reasons[record.reason]||record.reason,
     strategy:strategies[record.rule]||record.rule
    })
+   if(kind==='attempts')Object.assign(row,{direction:record.side===1?'Рост':'Снижение',strategy:strategies[record.rule]||record.rule})
    rows.push(row)
   }
   const fields=[...new Set(['kind','utc',...rows.flatMap(row=>Object.keys(row))])]

@@ -4,7 +4,7 @@
  const el=id=>document.getElementById(id)
  const owner=new URLSearchParams(location.search).get('tabId')
  const root=el('walletMode'),form=el('walletCommand'),input=el('walletText'),toggle=el('walletToggle')
- const errors={invalid:'Проверь название счёта.',stale:'Вкладка изменилась. Проверь счёт ещё раз.',
+ const errors={armed:'Отключи демосделки во всех вкладках и дождись окончания общей паузы.',invalid:'Проверь название счёта.',stale:'Вкладка изменилась. Проверь счёт ещё раз.',
   changed:'Выбор счёта уже изменился.',blocked:'Элемент меню перекрыт. Проверь терминал.',
   menu:'Меню не открылось. Открой его вручную в шапке Binarium.',
   unconfirmed:'Подтверждения нет. Проверь счёт в шапке Binarium.',busy:'Дождись ответа терминала.'}
@@ -51,7 +51,7 @@
  }
  toggle.onclick=e=>{
   if(!e.isTrusted||pending||!view)return
-  if(!form.hidden){collapse();return}
+  if(!form.hidden){collapse();note('');return}
   note('')
   form.hidden=false;toggle.textContent='Отмена';toggle.setAttribute('aria-expanded','true')
   const real=view.mode==='demo'
@@ -72,6 +72,13 @@
   let result
   try{
    if(await active()!==before.id)throw Error('stale')
+   if(to==='real'){
+    const x=await chrome.runtime.sendMessage({type:'status'})
+    if(!x?.ok||x.submission?.count||x.submission?.lockedTo){
+     result={error:'armed'}
+     return
+    }
+   }
    result=await chrome.tabs.sendMessage(before.id,{type:'chooseWalletMode',from:before.mode,to,frame:before.frame,
     ticket:before.ticket,confirmReal:to==='real'&&word==='реальный'})
   }catch(e){result={error:e.message}}
