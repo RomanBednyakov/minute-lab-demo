@@ -10,7 +10,7 @@ function serialize(work){
  return result
 }
 function complete(task,reply){
- serialize(task).then(reply,e=>reply({ok:false,error:['settings','balance','busy','conflict','alias'].includes(e?.message)?e.message:'unavailable'})).catch(()=>{})
+ serialize(task).then(reply,e=>reply({ok:false,error:['settings','balance','busy','conflict'].includes(e?.message)?e.message:'unavailable'})).catch(()=>{})
  return true
 }
 async function selected(){
@@ -67,7 +67,7 @@ async function handle(msg,sender,internal){
   const target=await select(await selected(),msg)
   return {ok:true,slot:target.slot}
  }
- if(internal&&['planSave','planName'].includes(msg.type))return changePlan(msg)
+ if(internal&&msg.type==='planSave')return changePlan(msg)
  if(internal&&msg.type==='link')return Profiles.start()
  if(internal&&msg.type==='resume'){
   const p=await selected()
@@ -143,7 +143,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(sender.id!==chrome.runtime.id||!msg||sender.tab?.incognito)return false
  const internal=['index.html','journal.html'].some(path=>sender.url===chrome.runtime.getURL(path))
  if(internal){
-  if(!['selectSlot','resume','planSave','planName','status','save','link','export','pause','team'].includes(msg.type))return false
+  if(!['selectSlot','resume','planSave','status','save','link','export','pause','team'].includes(msg.type))return false
  }else if(!['sample','beat','close'].includes(msg.type)||!sender.frameId||(sender.documentLifecycle&&sender.documentLifecycle!=='active')||!Number.isInteger(sender.tab?.id)||
   !/^https:\/\/binarium\.com\/assets\/terminal\/app\/base\/index\.html(?:[?#]|$)/.test(sender.url||''))return false
  return complete(()=>handle(msg,sender,internal),reply)
@@ -156,20 +156,20 @@ async function changePlan(msg,sender=null){
   sender.url?.split(/[?#]/)[0]!=='https://romanbednyakov.github.io/minute-lab-demo/'))return {ok:false}
  if(!sender&&msg.profile!==p.id)return {ok:false,error:'conflict'}
  if(sender&&msg.type==='planSelect')p=await select(p,msg,true)
- if(sender&&['planName','planSave'].includes(msg.type)&&(msg.slot??1)!==p.slot)throw Error('conflict')
- const name=msg.type==='planName',save=msg.type==='planSave'
- const edit=name?{revision:msg.revision,alias:msg.alias}:save?{revision:msg.revision}:null
+ if(sender&&msg.type==='planSave'&&(msg.slot??1)!==p.slot)throw Error('conflict')
+ const save=msg.type==='planSave'
+ const edit=save?{revision:msg.revision}:null
  const cfg=save?Study.config(msg.config):null
  if(cfg?.mode==='percent'&&cfg.balance*cfg.amount<0.5)throw Error('settings')
  const x=await Journal.change(p.id,now(),null,cfg,false,edit)
  const {w,l,refund,net}=x.stats.total
- return {ok:true,portfolio:{w,l,refund,net},config:x.config,alias:x.alias,revision:x.revision,locked:x.stats.total.chosen>0,
-  role:p.role,slot:p.slot,version:'2.6.0',progress:x.progress,enabled:(await chrome.storage.local.get('enabled')).enabled===true}
+ return {ok:true,portfolio:{w,l,refund,net},config:x.config,revision:x.revision,locked:x.stats.total.chosen>0,
+  role:p.role,slot:p.slot,version:'2.6.1',progress:x.progress,enabled:(await chrome.storage.local.get('enabled')).enabled===true}
 }
 chrome.runtime.onMessageExternal.addListener((msg,sender,reply)=>{
  if(!msg||!sender.tab||sender.tab.incognito||sender.frameId!==0||
  sender.url?.split(/[?#]/)[0]!=='https://romanbednyakov.github.io/minute-lab-demo/')return false
- if(['planRead','planSave','planName','planSelect'].includes(msg.type))return complete(()=>changePlan(msg,sender),reply)
+ if(['planRead','planSave','planSelect'].includes(msg.type))return complete(()=>changePlan(msg,sender),reply)
  if(['connect','confirm'].includes(msg.type))return complete(()=>Profiles.pair(msg,sender),reply)
  return false
 })

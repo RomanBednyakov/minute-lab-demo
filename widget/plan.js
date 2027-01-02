@@ -20,8 +20,6 @@ const Plan=(()=>{
  }
  if(typeof document==='undefined')return {validate,amount,defaults}
  let state=null,mode='fixed',terms=[],rules=[],dirty=false,ready=false,queue=false,totals=null,adapter,online=false
- const profileBtn=$('identity')
- profileBtn.innerHTML='<span class="avatar" id="avatar"></span><span class="who"><b id="displayName">Профиль</b><small id="roleLabel">На устройстве</small></span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15z"/></svg>'
  $('plan').innerHTML=''+
  '<section class="balanceCard"><div class="horizon" aria-hidden="true"></div>'+
  '<div class="balanceTop"><span id="balanceLabel">Виртуальный баланс</span><span class="demoTag">Демо</span></div>'+
@@ -36,8 +34,7 @@ const Plan=(()=>{
  '<fieldset class="termField"><legend>Сроки, мин</legend><div class="termButtons" id="termButtons"></div></fieldset>'+
  '<div class="actions"><button type="submit" class="primary" id="commit">Сохранить</button><span id="saveMessage" role="status"></span></div></form>'
  const dialogs=document.createElement('div')
- dialogs.innerHTML='<dialog id="editProfile" aria-labelledby="nameTitle"><form id="nameForm"><h2 id="nameTitle">Мой профиль</h2><p id="profileRole"></p><label class="control">Имя в Minute Lab<input type="text" id="alias" maxlength="40" required autocomplete="off" placeholder="Твоё имя"></label><p class="hint" id="nameHint"></p><div class="dialogActions"><button type="button" data-dismiss="editProfile">Отмена</button><button class="primary">Сохранить имя</button></div></form></dialog>'+
- '<dialog id="editRules" aria-labelledby="rulesTitle"><form id="rulesForm"><h2 id="rulesTitle">Стратегии</h2><p>Можно выбрать несколько правил.</p><div id="ruleList"></div><p id="ruleNote" role="alert"></p><div class="dialogActions"><button type="button" data-dismiss="editRules">Отмена</button><button class="primary">Готово</button></div></form></dialog>'
+ dialogs.innerHTML='<dialog id="editRules" aria-labelledby="rulesTitle"><form id="rulesForm"><h2 id="rulesTitle">Стратегии</h2><p>Можно выбрать несколько правил.</p><div id="ruleList"></div><p id="ruleNote" role="alert"></p><div class="dialogActions"><button type="button" data-dismiss="editRules">Отмена</button><button class="primary">Готово</button></div></form></dialog>'
  document.body.append(dialogs)
  for(const b of dialogs.querySelectorAll('button[data-dismiss]'))b.onclick=()=>$(b.dataset.dismiss).close()
  for(const n of [0,...all]){
@@ -89,12 +86,7 @@ const Plan=(()=>{
    mode=c.mode;terms=[...c.terms];rules=[...c.rules];dirty=false;status(defaultMessage())
   }else if(wasDirty&&changed)status('Параметры изменились в другом окне. Обнови страницу.',true)
   ready=true
-  const name=v.alias||(v.slot===2?'Профиль 2':'Тест')
-  $('displayName').textContent=name
-  $('avatar').textContent=v.alias?Array.from(v.alias)[0].toUpperCase():String(v.slot||1)
-  $('roleLabel').textContent=v.alias?'Мой профиль':'Указать имя'
-  $('profileRole').textContent=Accounts.title(v.slot||1)+'. Имя не меняет права доступа.'
-  profileBtn.disabled=false;$('params').inert=false
+  $('params').inert=false
   paint()
  }
  function use(source,v,connected){
@@ -103,7 +95,7 @@ const Plan=(()=>{
  }
  function update(stats){if(!state?.portfolio){totals=stats;paint()}}
  function err(e){
-  const errors={busy:'Завершается расчёт минуты. Повтори через несколько секунд.',settings:'Проверь сумму и сроки.',conflict:'Настройки уже изменились. Обнови страницу.',balance:'После первой позиции стартовый баланс зафиксирован.',alias:'Имя должно содержать от 1 до 40 символов.'}
+  const errors={busy:'Завершается расчёт минуты. Повтори через несколько секунд.',settings:'Проверь сумму и сроки.',conflict:'Настройки уже изменились. Обнови страницу.',balance:'После первой позиции стартовый баланс зафиксирован.'}
   return errors[e?.message]||'Не удалось сохранить. Проверь связь с виджетом.'
  }
  $('initial').oninput=$('stake').oninput=modify
@@ -123,25 +115,6 @@ const Plan=(()=>{
   if(!selected.length){$('ruleNote').textContent='Выбери хотя бы одно правило.';return}
   rules=selected;$('editRules').close();modify()
  }
- profileBtn.onclick=()=>{
-  if(!state)return
-  $('alias').value=state.alias||''
-  $('nameHint').textContent=online?'Имя видят только в твоём профиле на этом устройстве.':'Имя сохранится для этого профиля в браузере.'
-  $('editProfile').showModal()
- }
- $('nameForm').onsubmit=async e=>{
-  e.preventDefault()
-  const alias=$('alias').value.trim()
-  if(!alias||/[<>\u0000-\u001f]/.test(alias)){$('nameHint').textContent='Введи имя без угловых скобок.';return}
-  if(queue)return
-  queue=true
-  try{
-   const v=await adapter({type:'planName',alias,revision:state.revision})
-   state={...state,alias:v.alias,revision:v.revision}
-   populate(state,online);$('editProfile').close()
-  }catch(ex){$('nameHint').textContent=err(ex)}
-  finally{queue=false;paint()}
- }
  $('params').onsubmit=async e=>{
   e.preventDefault()
   if(!ready||queue)return
@@ -154,7 +127,7 @@ const Plan=(()=>{
   }catch(ex){status(err(ex),true)}
   finally{queue=false;$('params').inert=false;paint()}
  }
- function suspend(){ready=false;profileBtn.disabled=true;$('commit').disabled=true;$('params').inert=true}
+ function suspend(){ready=false;$('commit').disabled=true;$('params').inert=true}
  suspend()
  function preview(config){
   if(!state||validate(config))return

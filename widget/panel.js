@@ -80,11 +80,11 @@ async function refresh(){
   ui('error').hidden=true
  }catch{
   profile='';Accounts.render(slot,true);Plan.suspend()
-  ui('plan').hidden=true;ui('identity').hidden=true
+  ui('plan').hidden=true
   ui('state').textContent='Нет связи';ui('enable').disabled=true
   for(const id of ['metrics','monitored','seen','cash','next','active','cloudState','why','pred'])ui(id).textContent=''
   ui('error').textContent='Не удалось проверить профиль. Обновим автоматически.';ui('error').hidden=false
- }finally{if(profile){ui('plan').hidden=false;ui('identity').hidden=false}loading=false}
+ }finally{if(profile){ui('plan').hidden=false}loading=false}
 }
 ui('metrics').closest('details').ontoggle=refresh
 ui('team').onclick=()=>{team=true;refresh()}

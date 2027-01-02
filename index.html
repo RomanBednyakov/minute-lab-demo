@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minute Lab. Мой счёт</title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="theme.css?v=2.6.0"><link rel="stylesheet" href="style.css?v=2.6.0">
+<link rel="stylesheet" href="theme.css?v=2.6.1"><link rel="stylesheet" href="style.css?v=2.6.1">
 </head><body data-surface="site">
 <header><div class="wrap topbar">
 <a class="logo" href="./"><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</a>
@@ -11,7 +11,7 @@
 <button data-screen="stats">Статистика</button>
 <button data-screen="more">Ещё</button>
 </nav>
-<button id="identity" aria-label="Изменить имя профиля" class="ident" disabled></button></div></header>
+</div></header>
 <main class="wrap">
 <section id="binding" class="surface" hidden><h2>Подключить Minute Lab</h2><p>Разреши своему виджету сохранять приватные сводки профиля. Подтверждай запрос только после нажатия «Привязать профиль» в расширении.</p><p id="request"></p><button id="bind">Подтвердить привязку</button><p id="bindResult" role="status"></p></section>
 <div class="flexLine titleRow"><h1 id="pageTitle">Мой счёт</h1><span class="connection" id="status">Локальный расчёт</span></div>
@@ -34,18 +34,17 @@
 </div></div>
 <section id="more" hidden>
 <div class="toolsGrid">
-<section class="surface"><h2>Расширение Chrome</h2><p>Версия 2.6.0. Переключает счёт Binarium по команде в боковой панели. Сбор только на учебном счёте. Не отправляет заявок.</p><a class="button primary" href="minute-lab-widget.zip?v=2.6.0">Скачать виджет</a>
+<section class="surface"><h2>Расширение Chrome</h2><p>Версия 2.6.1. Переключает счёт Binarium по команде в боковой панели. Сбор только на учебном счёте. Не отправляет заявок.</p><a class="button primary" href="minute-lab-widget.zip?v=2.6.1">Скачать виджет</a>
 <details><summary>Как подключить</summary><ol><li>Для первой установки распакуй ZIP. В Chrome открой управление расширениями и загрузи распакованную папку с manifest.json.</li>
 <li>Если Minute Lab уже установлен, обнови файлы в той же папке и перезагрузи только Minute Lab. Сохрани старый профиль Chrome.</li>
 <li>Выбери один из двух профилей. Для облачных сводок один раз подключи облако в разделе «Как это работает». Нажми «Открыть сайт» в виджете. Проверь надпись «Виджет подключён».</li>
 <li>Открой демосчёт Binarium, выбери свечи 1m и таймер от 1 до 5 минут. После обновления вкладки проверь счёт и рынок. Убери указатель с графика.</li><li>В панели «Binarium в этой вкладке» нажми «Сменить». Убедись, что в шапке терминала отобразился выбранный счёт. Переключение профилей Minute Lab не меняет счёт в терминале.</li></ol></details></section>
 <section class="surface" id="cloud"><h2>Профиль</h2><p id="cloudMessage" role="status">Настройки пока доступны только в этом браузере.</p>
-<button id="changeProfile">Изменить имя</button>
 <details id="owner"><summary>Подключение устройства</summary><div id="pair"><p>Для первичной привязки нужен клиентский идентификатор проекта Firebase. Не очищай данные браузера до резервного копирования.</p>
 <label class="control">Клиент Firebase<input type="password" id="clientConfig" autocomplete="off"></label> <button id="connect">Подключить профиль</button></div><p>Код устройства <code id="device"></code></p></details></section>
 <section class="surface"><h2>Мои отчёты</h2><p>Загрузи JSON из журнала. Полная история остаётся на устройстве.</p><label class="button" tabindex="0" role="button" id="pickFile">Открыть JSON<input hidden id="upload" type="file" accept=".json,application/json"></label><p id="fileStatus" role="status"></p>
 <div id="buttons" hidden><button id="widgetReport">Текущий отчёт</button><button id="write" disabled>Сохранить импорт</button><button id="read">Последний импорт</button></div></section>
-<section class="surface"><h2>Калькулятор</h2><p>Проверка правил на архиве Binance. Эти данные не входят в результаты Binarium.</p><a class="button" href="calculator.html?v=2.6.0">Открыть калькулятор</a>
+<section class="surface"><h2>Калькулятор</h2><p>Проверка правил на архиве Binance. Эти данные не входят в результаты Binarium.</p><a class="button" href="calculator.html?v=2.6.1">Открыть калькулятор</a>
 <details><summary>Проверка нейросети</summary><p class="caption">BTC/USDT на Binance. Срок 5 минут, условная выплата 88%. Данные с 2024 года по 30.12.2026.</p>
 <div class="sheet"><table><thead><tr><th>Фильтр</th><th>Исходов</th><th>Побед</th><th>На 100 оборота</th><th>Итог в единицах</th></tr></thead><tbody>
 <tr><td>Скачок и RSI</td><td>3 937</td><td>2 152</td><td>+2,76</td><td>+108,76</td></tr>
@@ -54,4 +53,4 @@
 <details><summary>Как интерпретировать цифры</summary><p>Правило D ищет скачок от трёх стандартных отклонений в направлении наклона EMA60. Правило E учитывает крайнюю зону RSI14 и выход к внешней границе полос Боллинджера 20/2,5. Прогноз на возврат. Данные доступны только до закрытия сигнальной минуты. Для цен спота обе границы сдвинуты на пять секунд с неблагоприятной поправкой к разности на 0,005% цены входа.</p><p>В учебных наблюдениях OTC используются только показания экрана. Размер виртуальной позиции задаётся в виджете. Модельный результат не равнозначен исполненной сделке.</p></details></details></section>
 </div></section>
 </main>
-<script src="accounts.js?v=2.6.0"></script><script src="plan.js?v=2.6.0"></script><script src="report.js?v=2.6.0"></script><script src="settings.js?v=2.6.0"></script><script src="account.js?v=2.6.0"></script></body></html>
+<script src="accounts.js?v=2.6.1"></script><script src="plan.js?v=2.6.1"></script><script src="report.js?v=2.6.1"></script><script src="settings.js?v=2.6.1"></script><script src="account.js?v=2.6.1"></script></body></html>

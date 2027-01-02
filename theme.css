@@ -22,19 +22,13 @@ button.linkButton{border:none;background:none;min-height:32px;padding:3px;color:
 button.linkButton:hover,a:hover{text-decoration:underline;text-underline-offset:4px}
 [hidden]{display:none!important}
 .hint,.subtle,small{color:var(--soft);font-size:13px;line-height:1.45}
-.flexLine,.topbar,.logo,.ident,.mainNav,.actions,.dialogActions,.balanceTop{display:flex;align-items:center;gap:12px}
+.flexLine,.topbar,.logo,.mainNav,.actions,.dialogActions,.balanceTop{display:flex;align-items:center;gap:12px}
 .flexLine,.balanceTop{justify-content:space-between;flex-wrap:wrap}
 .logo{white-space:nowrap;letter-spacing:-.04em;font:720 20px/1.2 var(--font);color:var(--ink);gap:10px}
 .logo i{display:flex;align-items:center;justify-content:center;gap:3px;background:#103e39;width:34px;height:34px;border-radius:11px}
 .logo i em{width:3px;height:12px;border-radius:4px;background:#a5edd1}
 .logo i em:nth-child(2){height:21px}.logo i em:last-child{height:16px}
 .logo:hover{text-decoration:none}
-.ident{margin-left:auto;background:transparent;border:0;text-align:left;gap:10px;padding:4px 5px;max-width:45%;min-width:0}
-.avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#d9efe5;color:#16604d;font-weight:700;font-size:16px}
-.who{min-width:0}
-.who b,.who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who b{font-size:14px}.who small{font-size:12px;font-weight:450}
-.ident svg{color:#607773;flex:none}
 #plan{display:grid;grid-template-columns: minmax(0, .87fr) minmax(0,1.13fr);gap:20px;align-items:stretch}
 .settingsCard,.balanceCard,.surface{border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);background:#fff;min-width:0;padding:22px 24px}
 .balanceCard{background:radial-gradient(ellipse at 115% 0%,#25695c 0%,transparent 60%),linear-gradient(130deg,#103b36,#0c302e);position:relative;overflow:hidden;color:#f6fffe;padding:26px 28px;border:none;display:flex;flex-direction:column;justify-content:center;isolation:isolate}
@@ -85,8 +79,6 @@ details[open]{padding-bottom:14px}
 @media(max-width:540px){
  :root{--radius:15px}.settingsCard,.surface,.balanceCard{padding:15px}
  .logo{font-size:17px;gap:7px}.logo i{width:30px;height:30px;border-radius:9px}
- .ident{gap:7px;padding:2px 0}.avatar{width:30px;height:30px;font-size:14px}
- .who b{font-size:13px}.who small{font-size:11px}
  .big strong{font-size:clamp(25px,8vw,34px)}
  .balanceTop{font-size:13px}#balanceText{font-size:12px}
  .outcomes b{font-size:14px}.outcomes{gap:6px;font-size:12px}
@@ -99,4 +91,4 @@ details[open]{padding-bottom:14px}
  .unitSwitch button{min-width:26px;padding:3px 4px}
  .settingsCard .flexLine{gap:5px}
 }
-@media(max-width:355px){.amountFields{grid-template-columns:1fr}.actions{align-items:flex-start;flex-direction:column}.actions .primary{width:100%}.outcomes b{font-size:13px}.ident svg{display:none}.balanceCard,.settingsCard,.surface{padding:13px}.control{gap:3px}.ident{max-width:46%}.logo{font-size:16px}.logo i{width:26px;height:26px}.settingsCard .linkButton{font-size:12px}.outcomes{font-size:11px}}
+@media(max-width:355px){.amountFields{grid-template-columns:1fr}.actions{align-items:flex-start;flex-direction:column}.actions .primary{width:100%}.outcomes b{font-size:13px}.balanceCard,.settingsCard,.surface{padding:13px}.control{gap:3px}.logo{font-size:16px}.logo i{width:26px;height:26px}.settingsCard .linkButton{font-size:12px}.outcomes{font-size:11px}}

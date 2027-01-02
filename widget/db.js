@@ -40,10 +40,6 @@ const Journal=(()=>{
    const expired=Math.floor((now-74)/60)
    if(s.pending.some(e=>e.expiry<=expired))save(Study.finish(s,expired,[],state.cfg))
    if(edit&&edit.revision!==(state.revision||0))throw Error('conflict')
-   if(edit&&Object.hasOwn(edit,'alias')){
-    if(typeof edit.alias!=='string'||!edit.alias.trim()||edit.alias.trim().length>40||/[<>\u0000-\u001f]/.test(edit.alias))throw Error('alias')
-    state.alias=edit.alias.trim();dirty=true
-   }
    if(config){
     const c=Study.config(config)
     if(c.balance!==state.cfg.balance){
@@ -58,7 +54,7 @@ const Journal=(()=>{
     if(!batch.rows.some(r=>r.asset===sample.asset)){batch.rows.push(sample);dirty=true}else duplicate=true
    }
    if(dirty)db.states.put(state,id)
-   const result={alias:state.alias||'',revision:state.revision||0,candidate:s.pending.find(e=>e.chosen),duplicate,stats:Study.report(s),config:state.cfg,waiting:state.batch?.rows.length||0,dirty}
+   const result={revision:state.revision||0,candidate:s.pending.find(e=>e.chosen),duplicate,stats:Study.report(s),config:state.cfg,waiting:state.batch?.rows.length||0,dirty}
    result.progress=Accounts.progress(s,state.cfg)
    if(exportAll){
     const range=IDBKeyRange.bound([id],[id,[]])

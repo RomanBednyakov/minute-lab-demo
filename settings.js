@@ -17,15 +17,15 @@ const Dashboard=(()=>{
   localStorage.setItem(parent()+'.selected',n)
  }
  const read=()=>{
-  const base={config:Plan.defaults,slot,alias:'',revision:0,role:'Профиль '+slot}
+  const base={config:Plan.defaults,slot,revision:0}
   try{
    const saved=JSON.parse(localStorage.getItem(profileKey()))
-   if(saved?.config&&!Plan.validate(saved.config)&&Array.isArray(saved.config.rules)&&Array.isArray(saved.config.terms))return {...base,config:saved.config,alias:saved.alias||'',draft:saved.draft===true,revision:saved.revision||0}
+   if(saved?.config&&!Plan.validate(saved.config)&&Array.isArray(saved.config.rules)&&Array.isArray(saved.config.terms))return {...base,config:saved.config,draft:saved.draft===true,revision:saved.revision||0}
   }catch{}
   return base
  }
  function store(v,draft=false){
-  localStorage.setItem(profileKey(),JSON.stringify({draft,alias:v.alias,config:v.config,revision:v.revision}))
+  localStorage.setItem(profileKey(),JSON.stringify({draft,config:v.config,revision:v.revision}))
  }
  function indicator(){
   field('status').textContent=connected?'Виджет подключён':owner?'Личный отчёт':'Локальный расчёт'
@@ -54,23 +54,20 @@ const Dashboard=(()=>{
   }
   const v=read()
   if(v.revision!==msg.revision)throw Error('conflict')
-  if(msg.type==='planName')v.alias=msg.alias
-  else {v.config=msg.config;v.draft=true}
+  v.config=msg.config;v.draft=true
   v.revision++;store(v,v.draft);cache=v;return v
  }
  async function link(id){
   if(!owner||!/^[a-p]{32}$/.test(id||'')||!window.chrome?.runtime?.sendMessage)return
   peer=id
   try{
-   let v=await send({type:'planRead'})
-   if(Plan.isBusy()||Plan.isDirty()||!['2.3.0','2.5.0','2.6.0'].includes(v.version)||Plan.validate(v.config))return
+   const v=await send({type:'planRead'})
+   if(Plan.isBusy()||Plan.isDirty()||!['2.3.0','2.5.0','2.6.0','2.6.1'].includes(v.version)||Plan.validate(v.config))return
    const target=v.slot||1
    if(target!==slot){
     if(!v.slot)return
     activate(target);cache=read()
    }
-   if(!v.alias&&cache.alias)v=await send({type:'planName',alias:cache.alias,revision:v.revision})
-   if(Plan.isBusy()||Plan.isDirty())return
    localStorage.setItem(parent()+'.peer',id)
    connected=true
    const differs=cache.draft&&JSON.stringify(v.config,Object.keys(Plan.defaults).sort())!==JSON.stringify(cache.config,Object.keys(Plan.defaults).sort())
@@ -102,7 +99,7 @@ const Dashboard=(()=>{
   Accounts.render(slot,true)
   try{
    if(connected){
-    if(!['2.5.0','2.6.0'].includes(cache.version))throw Error('Для переключения обнови виджет до версии 2.6.0.')
+    if(!['2.5.0','2.6.0','2.6.1'].includes(cache.version))throw Error('Для переключения обнови виджет до версии 2.6.1.')
     const v=await send({type:'planSelect',from:slot,to})
     if(v.slot!==to)throw Error('conflict')
     activate(to);cache=v;store(v);Plan.use(save,v,true)
@@ -140,7 +137,6 @@ const Dashboard=(()=>{
   if(e.key===parent()+'.peer'&&owner&&!connected&&e.newValue&&!Plan.isDirty())link(e.newValue)
   if(e.key===profileKey()&&!connected&&!Plan.isDirty()){cache=read();Plan.populate(cache,false,true)}
  })
- field('changeProfile').onclick=()=>field('identity').click()
  if(!localStorage.getItem('minute-lab-client'))authorize('')
  else{
   field('plan').setAttribute('aria-busy','true')

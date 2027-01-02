@@ -28,9 +28,9 @@ for(let d=1;d<=5;d++){
 }
 async function refresh(){
  try{
- const {ok,stats:r,diagnostics=[],alias,role,slot,profile,progress}=await chrome.runtime.sendMessage({type:'status'})
+ const {ok,stats:r,diagnostics=[],slot,profile,progress}=await chrome.runtime.sendMessage({type:'status'})
  if(!ok||!r)throw Error('profile')
- el('journalUser').textContent=Accounts.title(slot)+(alias?' ('+alias+')':'')
+ el('journalUser').textContent=Accounts.title(slot)
  el('progress').textContent=Accounts.why(r.total,progress)
  current=profile
  lines(el('diagnostics'),diagnostics.map(d=>[new Date(d.ts*1000).toISOString().slice(11,19),d.slot,d.asset||'Нет данных',why[d.reason]||d.reason]))
