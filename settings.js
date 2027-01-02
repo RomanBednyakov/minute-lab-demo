@@ -33,7 +33,7 @@ const Dashboard=(()=>{
   field('how').hidden=connected
   if(!connected)field('draft').hidden=true
   field('how').textContent=owner?'Как связать с виджетом':'Подключить виджет'
-  field('planHint').textContent=connected?'Учебный расчёт. Сумма на платформе не меняется.':'Для применения в расширении нажми «Открыть сайт» в Minute Lab 2.5.'
+  field('planHint').textContent=connected?'Учебный расчёт. Сумма на платформе не меняется.':'Для применения в расширении нажми «Открыть сайт» в Minute Lab 2.6.'
  }
  async function send(msg){
   if(!peer||!owner||!window.chrome?.runtime?.sendMessage)throw Error('offline')
@@ -63,7 +63,7 @@ const Dashboard=(()=>{
   peer=id
   try{
    let v=await send({type:'planRead'})
-   if(Plan.isBusy()||Plan.isDirty()||!['2.3.0','2.5.0'].includes(v.version)||Plan.validate(v.config))return
+   if(Plan.isBusy()||Plan.isDirty()||!['2.3.0','2.5.0','2.6.0'].includes(v.version)||Plan.validate(v.config))return
    const target=v.slot||1
    if(target!==slot){
     if(!v.slot)return
@@ -102,7 +102,7 @@ const Dashboard=(()=>{
   Accounts.render(slot,true)
   try{
    if(connected){
-    if(cache.version!=='2.5.0')throw Error('Для переключения обнови виджет до версии 2.5.0.')
+    if(!['2.5.0','2.6.0'].includes(cache.version))throw Error('Для переключения обнови виджет до версии 2.6.0.')
     const v=await send({type:'planSelect',from:slot,to})
     if(v.slot!==to)throw Error('conflict')
     activate(to);cache=v;store(v);Plan.use(save,v,true)

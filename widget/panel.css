@@ -28,3 +28,14 @@ footer{color:var(--soft);font-size:12px;text-align:center;padding:4px 0}
 @media(max-width:370px){.userSelect button{font-size:12px;padding:6px 2px}}
 
 .userSelect{width:100%}.explain h2{font-size:15px}.explain p,#metrics p{font-size:12px;line-height:1.5;color:var(--soft);margin:7px 0 0}.explain p:empty{display:none}.explain #pred{border-top:1px solid var(--border);padding-top:8px}
+#walletMode small,#walletMode p,#walletPrompt{font-size:12px;line-height:1.45;color:var(--soft)}
+#walletMode h2{font-size:16px;margin:2px 0 0}
+#walletMode[data-mode=real] h2,#walletNote:not(:empty){color:#914509}
+#walletMode[data-mode=demo] h2{color:#106d55}
+#walletMode p{margin:6px 0 0}
+#walletMode p:empty{display:none}
+#walletMode button{font-size:13px;min-height:38px;white-space:nowrap;padding:8px 12px}
+#walletCommand{border-top:1px solid var(--border);padding-top:10px;margin-top:10px}
+#walletCommand>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px;margin-top:7px}
+#walletText{font:inherit;font-size:15px;min-width:0;width:100%;border:1px solid #afc1be;border-radius:10px;padding:8px 10px}
+#walletText:focus-visible{outline:2px solid #187259}

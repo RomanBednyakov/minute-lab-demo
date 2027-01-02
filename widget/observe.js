@@ -8,7 +8,7 @@ function visible(el){
 function inspectFrame(now){
  const all=s=>Array.from(document.querySelectorAll(s))
  const one=s=>{const es=all(s);return es.length===1&&visible(es[0])?es[0].innerText.trim():''}
- if(one('.wallet-name').toUpperCase()!=='ДЕМОСЧЕТ')return {error:'unverified_mode'}
+ if(typeof WalletMode==='undefined'||WalletMode.current()!=='demo')return {error:'unverified_mode'}
  if(document.querySelector('table:hover,canvas:hover,.mwc-chart-legend:hover,.mwc-chart-legend.main:hover'))return {error:'hover'}
  const asset=one('.chart-tab-asset')
  if(!/^[A-Z0-9][A-Z0-9 /.+_-]{0,32}(?: \(OTC\))?$/.test(asset))return {error:'market'}
@@ -118,7 +118,7 @@ function readWallet(){
   try{
    const info=unique('.wallet-info')
    if(!info.matches('.wallet-info.--demo')||info.classList.length!==2||
-    read(unique('.wallet-name')).toUpperCase()!=='ДЕМОСЧЕТ'||
+    read(unique('.wallet-name',info)).toUpperCase()!=='ДЕМОСЧЕТ'||
     read(unique('.wallet-name > div[title="Баланс демосчета"]',info)).toUpperCase()!=='ДЕМОСЧЕТ')return null
    const raw=read(unique('.balance-amount',info))
    if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}\s*₽$/.test(raw)||read(unique('.bet-symbol'))!=='₽')return null
