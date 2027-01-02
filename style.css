@@ -87,3 +87,17 @@ tr:last-child td{border-bottom:0}
  .toolsGrid .sheet{overflow-x:auto}
 }
 @media(max-width:380px){.titleRow{gap:4px}.titleRow h1{font-size:21px}.connection{font-size:11px}.mainNav button{font-size:13px}.quick.sheet table td:first-child{font-size:13px}.quick.sheet table td:last-child{font-size:12px}.quick.sheet table td:nth-child(4){text-align:center}.quick.sheet td:not(:first-child):before{font-size:10px!important}}
+.userSelect{display:grid;grid-template-columns:1.26fr 1fr;gap:4px;padding:4px;background:#e6eeec;border-radius:13px;width:min(100%,410px);min-width:0}
+.userSelect button{background:transparent;color:#48645f;border:1px solid transparent;padding:8px 4px;line-height:1.25;min-height:40px;font-size:13px;font-weight:560;border-radius:10px;overflow-wrap:anywhere;white-space:normal}
+.userSelect button[aria-pressed=true]{background:white;color:#0c6754;border-color:#cddfda;box-shadow:0 1px 3px #162b2814}
+.userSelect button:focus-visible{outline:2px solid #19755b;outline-offset:1px}
+#switchNote{margin:4px;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:370px){.userSelect button{font-size:12px;padding:6px 2px}}
+
+.userSelect{margin:0 0 16px}
+#reason{font-size:14px;color:#294a44;margin:14px 0 8px;line-height:1.55}
+#forecastBox{border-top:1px solid var(--border);margin-top:16px;padding-top:16px}
+#forecastBox h3{margin:0 0 10px;font-size:17px}
+#teamBox p#teamNote{font-size:14px;color:#163d34}
+#forecast p{line-height:1.55}
+#binding{margin-top:16px;overflow-wrap:anywhere}

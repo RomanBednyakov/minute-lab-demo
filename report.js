@@ -104,10 +104,11 @@ function drawReport(stats,source="import") {
  field('last').textContent='Последний замер '+fmt(stats.end)+' МСК'
  field('emptyView').hidden=!!stats.matrix
  const total=result.total
+ field('reason').textContent=Accounts.why(total,stats.progress)
  field('dates').textContent=fmt(result.start)+' по '+fmt(result.end)+' МСК'
  const n=total.w+total.l
  const hasClose=r=>r.w+r.l+r.refund>0
- const cards=[['Замеры',total.samples],['Пропуски цен',total.gaps],['Выбрано',total.chosen],['Итог портфеля',hasClose(total)?nf(total.net):'Нет закрытий']]
+ const cards=[['Замеры',total.samples],['Пропуски цен',total.gaps],['Выбрано в портфель',total.chosen],['Итог портфеля',hasClose(total)?nf(total.net):'Нет закрытий']]
  field('numbers').innerHTML=cards.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')
  field('report').innerHTML=[...Object.entries(result.by_asset),['Всего',total]].map(([a,r])=>'<tr>'+[a,r.samples,r.gaps,r.signals,r.skipped,r.chosen,r.w,r.l,r.refund,r.pending,r.unknown,hasClose(r)?nf(r.net):'Нет закрытий',hasClose(r)?nf(r.dd):'Нет данных'].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
  field('private').hidden=section!=='stats'
@@ -120,10 +121,20 @@ function drawReport(stats,source="import") {
  labelReports()
  currentReport=result
  view=source
- field('write').disabled=view==='widget'
+ field('write').disabled=view==='widget'||Dashboard.active()!==1
  if(result.matrix)strategyTable(box,result.matrix)
  if(view==='widget')Plan.update(result.total)
 }
+function clearReport(){
+ currentReport=null;view='widget'
+ field('strategy').hidden=true
+ field('emptyView').hidden=false
+ field('private').hidden=true
+ for(const k of ['last','report','numbers','dates','reason','fileStatus','strategy'])field(k).replaceChildren()
+ field('notice').textContent='В этом профиле пока нет прогнозов.'
+ field('write').disabled=true
+}
+field('review').onclick=()=>field('personalTab').click()
 field('upload').onchange=async e=>{
  try{
   const file=e.target.files[0]

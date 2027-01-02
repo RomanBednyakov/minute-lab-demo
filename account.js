@@ -17,13 +17,32 @@ async function openProfile(key){
  const db=getDatabase(app)
  const access='personal/'+user.uid
  const read=async()=>{const v=(await get(ref(db,access))).val();return v?JSON.parse(v):null}
+ let family=[null,null],groupTotals=null
+ function describe(){
+  if(!groupTotals)return
+  const rows=family.filter(Boolean)
+  const combined=Accounts.sum(rows.map(r=>r.total))
+  const complete=combined.samples===groupTotals.samples&&combined.signals===groupTotals.signals
+  const top=rows.length&&rows.every(r=>Number.isSafeInteger(r.progress))?Math.max(...rows.map(r=>r.progress)):null
+  field('teamNote').textContent=Accounts.why(groupTotals,complete?top:null)
+  field('forecastBox').hidden=!rows.length
+  field('forecast').replaceChildren()
+  for(const [i,r] of family.entries()){
+   if(!r?.matrix)continue
+   const line=document.createElement('p'),label=document.createElement('b')
+   label.textContent=Accounts.title(i+1)+'. '
+   line.append(label,document.createTextNode(Accounts.predictions([r],5)))
+   field('forecast').append(line)
+  }
+ }
  const group=async()=>{
   const totals=(await get(ref(db,'totals'))).val()||{}
   const counts={}
   for(const entry of Object.values(totals))for(const k of totalsKeys)counts[k]=(counts[k]||0)+(entry[k]||0)
+  groupTotals=counts;describe()
   field('aggregate').replaceChildren()
   const n=(counts.w||0)+(counts.l||0)
-  const entries=[['Замеры',counts.samples||0],['Сигналы',counts.signals||0],['Выбрано',counts.chosen||0],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?nf(100*counts.w/n)+'% из '+n:'Нет исходов'],['Итог',n||counts.refund?nf(counts.net||0):'Нет закрытий']]
+  const entries=[['Замеры',counts.samples||0],['Проверки прогнозов',counts.signals||0],['Выбрано в портфель',counts.chosen||0],['Закрыто',n+(counts.refund||0)],['Победы',counts.w||0],['Потери',counts.l||0],['Доля побед',n?nf(100*counts.w/n)+'% из '+n:'Нет исходов'],['Итог',n||counts.refund?nf(counts.net||0):'Нет закрытий']]
   for(const [name,value] of entries){
    const div=document.createElement('div'),b=document.createElement('b')
    div.textContent=name;b.textContent=value;div.append(b);field('aggregate').append(div)
@@ -42,13 +61,25 @@ async function openProfile(key){
   if(JSON.stringify(await read())!==JSON.stringify(currentReport))throw Error('verify')
   await group()
  }
+ const display=()=>{
+  const selected=family[Dashboard.active()-1]
+  describe()
+  if(!selected){clearReport();return false}
+  drawReport(selected,'widget')
+  field('notice').textContent=Accounts.title(Dashboard.active())+'. Учебные графики Binarium.'
+  return true
+ }
+ const receive=text=>{
+  const data=text?JSON.parse(text):null
+  family=[data?.total?.samples?data:null,data?.second?.total?.samples?data.second:null]
+  if(view==='widget')return display()
+  describe()
+  return false
+ }
  const widget=async()=>{
   const text=(await get(ref(db,'reports/'+user.uid))).val()
-  if(text){
-   drawReport(JSON.parse(text),'widget')
-   field('notice').textContent='Учебные графики Binarium'
-  }
-  return !!text
+  view='widget'
+  return receive(text)
  }
  let previous
  try{previous=await read();await group()}catch{
@@ -56,7 +87,7 @@ async function openProfile(key){
   uidMessage('Сеанс создан. Доступ к данным закрыт до подтверждения владельцем.')
   return
  }
- client={save,read,group,widget}
+ client={save,read,group,widget,display}
  field('teamTab').disabled=false
  await Dashboard.authorize(user.uid)
  field('plan').removeAttribute('aria-busy')
@@ -75,7 +106,9 @@ async function openProfile(key){
     const result=await chrome.runtime.sendMessage(extension,{type:'confirm',nonce})
     if(!result?.ok)throw Error()
     await Dashboard.link(extension)
-    field('bindResult').textContent='Подключено. Профиль «'+result.role+'». Можно вернуться в виджет.'
+    field('binding').hidden=true
+    field('request').textContent=''
+    uidMessage('Виджет подключён. Выбери один из двух профилей.')
    }catch{
     field('bindResult').textContent='Привязка не подтверждена. Открой новый запрос из виджета.'
     field('bind').disabled=false
@@ -88,12 +121,10 @@ async function openProfile(key){
  }
  field('buttons').hidden=false
  field('owner').hidden=true
- if(!currentReport&&!await widget()&&previous)drawReport(previous)
+ if(!currentReport&&!await widget()&&previous&&Dashboard.active()===1)drawReport(previous)
  onValue(ref(db,'reports/'+user.uid),snapshot=>{
-  if(view!=='widget'||!snapshot.exists())return
   try{
-   drawReport(JSON.parse(snapshot.val()),'widget')
-   field('notice').textContent='Учебные графики Binarium'
+   receive(snapshot.val())
    group().catch(()=>uidMessage('Не удалось обновить общий итог.'))
   }catch{uidMessage('Неверный формат отчёта.')}
  },()=>uidMessage('Автообновление приостановлено.'))
@@ -106,6 +137,7 @@ async function connectAccount(k){
 }
 field('connect').onclick=()=>{const key=field('clientConfig').value.trim();field('clientConfig').value='';if(/^AIza[\w-]{35}$/.test(key))connectAccount(key);else uidMessage('Укажи идентификатор веб-клиента Firebase.')}
 field('write').onclick=async()=>{
+ if(Dashboard.active()!==1)return
  if(!currentReport){uidMessage('Сначала загрузи отчёт.');return}
  field('write').disabled=true
  try{
@@ -115,7 +147,8 @@ field('write').onclick=async()=>{
  finally{field('write').disabled=view==='widget'}
 }
 field('read').onclick=async()=>{
- try{const r=await client.read();if(r){drawReport(r);field('notice').textContent='Показан последний импорт. Автообновление приостановлено.'}await client.group();uidMessage(r?'Личный отчёт получен.':'Отчётов пока нет.')}
+ if(Dashboard.active()!==1)return
+ try{const r=await client.read();if(r&&Dashboard.active()===1){drawReport(r);field('notice').textContent='Показан последний импорт. Автообновление приостановлено.'}await client.group();uidMessage(r?'Личный отчёт получен.':'Отчётов пока нет.')}
  catch{uidMessage('Не удалось получить отчёт.')}
 }
 if(localStorage.getItem('minute-lab-client'))connectAccount(localStorage.getItem('minute-lab-client'))

@@ -1,7 +1,7 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Minute Lab. Журнал</title><link rel="icon" href="data:,"><link rel="stylesheet" href="demo.css"><script defer src="papaparse.min.js"></script><script defer src="export.js"></script><script defer src="demo.js"></script></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Minute Lab. Журнал</title><link rel="icon" href="data:,"><link rel="stylesheet" href="demo.css"><script defer src="papaparse.min.js"></script><script defer src="export.js"></script><script defer src="accounts.js"></script><script defer src="demo.js"></script></head><body>
 <header><div class="top"><b>Minute Lab</b><span id='journalUser'>Демо Binarium</span></div></header>
 <main><div class="row"><h1>Журнал</h1><div><button id="csv">Скачать CSV</button><button id="json">Скачать JSON</button></div></div>
-<p id="exportStatus" role="status" hidden></p><p id="status">Загрузка данных</p><div id="summary"></div>
+<p id="exportStatus" role="status" hidden></p><p id="status">Загрузка данных</p><div id="summary"></div><p id="progress"></p>
 <details><summary>По рынкам</summary><p id="time"></p>
 <section><table><thead><tr><th>Актив</th><th>Выплата</th><th>Замеры</th><th>Пробелы</th><th>Сигналы</th><th>Пропуск</th><th>Выбор</th><th>Победы</th><th>Потери</th><th>Возвраты</th><th>Открыто</th><th>Нет цены</th><th>Итог</th><th>Просадка</th></tr></thead><tbody id="total"></tbody></table></section>
 </details>

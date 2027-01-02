@@ -69,19 +69,21 @@ const Profiles=(()=>{
  }
  async function sync(p,s){
   if(!p.cloud||!s.total.samples)return
-  const report=summary(s)
-  const marker=JSON.stringify([p.id,s.end,s.total.samples,s.total.pending,s.total.unknown,s.total.net])
+  const [one,two]=await Journal.summaries(p.base)
+  const report={...(one||{}),...(two?{second:two}:{})}
+  const combined=Accounts.sum([one?.total,two?.total])
+  const marker=JSON.stringify([p.base,one?.end,two?.end,combined])
   if((await Journal.get('synced'))?.marker===marker)return
-  const patch={['reports/'+p.owner]:JSON.stringify(report),['totals/'+p.owner]:report.total}
+  const patch={['reports/'+p.owner]:JSON.stringify(report),['totals/'+p.owner]:clean(one&&two?combined:(one||two).total)}
   await db('',p.token,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)})
   await Journal.put('synced',{marker,time:Date.now()})
  }
  async function group(p){
-  if(!p.cloud)return null
-  const totals=await db('totals',p.token)||{}
-  const counts={}
-  for(const entry of Object.values(totals))for(const k of ['samples','signals','chosen','w','l','net','refund','pending','unknown'])counts[k]=(counts[k]||0)+(entry[k]||0)
-  return counts
+  const local=await Journal.summaries(p.base)
+  const totals=p.cloud?await db('totals',p.token)||{}:{}
+  const here=Accounts.sum(local.map(r=>r?.total))
+  if(here.samples||!p.cloud)totals[p.owner||'local']=here
+  return Accounts.sum(Object.values(totals))
  }
  return {start,current,pair,sync,group,summary}
 })()

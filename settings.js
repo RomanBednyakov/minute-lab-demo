@@ -5,9 +5,19 @@ const Dashboard=(()=>{
  const requested=location.hash.match(/^#widget=([a-p]{32})$/)?.[1]
  if(requested)history.replaceState(null,'',location.pathname+location.search)
  let owner='',peer='',cache,connected=false,updating=false,ready=false
- const profileKey=()=>key+(owner||'local')
+ let slot=1,switching=false
+ const parent=()=>key+(owner||'local')
+ const profileKey=()=>Accounts.id(parent(),slot)
+ function activate(n){
+  if(slot!==n){clearReport();field('draft').hidden=true}
+  slot=n
+  Accounts.render(n)
+  field('read').hidden=n!==1
+  field('write').hidden=n!==1
+  localStorage.setItem(parent()+'.selected',n)
+ }
  const read=()=>{
-  const base={config:Plan.defaults,alias:'',revision:0,role:owner?'Владелец':'На устройстве'}
+  const base={config:Plan.defaults,slot,alias:'',revision:0,role:'Профиль '+slot}
   try{
    const saved=JSON.parse(localStorage.getItem(profileKey()))
    if(saved?.config&&!Plan.validate(saved.config)&&Array.isArray(saved.config.rules)&&Array.isArray(saved.config.terms))return {...base,config:saved.config,alias:saved.alias||'',draft:saved.draft===true,revision:saved.revision||0}
@@ -23,18 +33,19 @@ const Dashboard=(()=>{
   field('how').hidden=connected
   if(!connected)field('draft').hidden=true
   field('how').textContent=owner?'Как связать с виджетом':'Подключить виджет'
-  field('planHint').textContent=connected?'Учебный расчёт. Сумма на платформе не меняется.':'Для применения в расширении нажми «Открыть сайт» в Minute Lab 2.3.'
+  field('planHint').textContent=connected?'Учебный расчёт. Сумма на платформе не меняется.':'Для применения в расширении нажми «Открыть сайт» в Minute Lab 2.5.'
  }
  async function send(msg){
   if(!peer||!owner||!window.chrome?.runtime?.sendMessage)throw Error('offline')
   let timer
   try{
-   const result=await Promise.race([chrome.runtime.sendMessage(peer,{...msg,owner}),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('timeout')),10000)})])
+   const result=await Promise.race([chrome.runtime.sendMessage(peer,{...msg,owner,slot}),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('timeout')),10000)})])
    if(!result?.ok)throw Error(result?.error||'offline')
    return result
   }finally{clearTimeout(timer)}
  }
  async function save(msg){
+  if(switching)throw Error('conflict')
   if(connected){
    const result=await send(msg)
    cache=result;store(result)
@@ -52,24 +63,32 @@ const Dashboard=(()=>{
   peer=id
   try{
    let v=await send({type:'planRead'})
-   if(Plan.isBusy()||Plan.isDirty()||v.version!=='2.3.0'||Plan.validate(v.config))return
+   if(Plan.isBusy()||Plan.isDirty()||!['2.3.0','2.5.0'].includes(v.version)||Plan.validate(v.config))return
+   const target=v.slot||1
+   if(target!==slot){
+    if(!v.slot)return
+    activate(target);cache=read()
+   }
    if(!v.alias&&cache.alias)v=await send({type:'planName',alias:cache.alias,revision:v.revision})
    if(Plan.isBusy()||Plan.isDirty())return
-   localStorage.setItem(profileKey()+'.peer',id)
+   localStorage.setItem(parent()+'.peer',id)
    connected=true
    const differs=cache.draft&&JSON.stringify(v.config,Object.keys(Plan.defaults).sort())!==JSON.stringify(cache.config,Object.keys(Plan.defaults).sort())
    if(differs)localStorage.setItem(profileKey()+'.draft',JSON.stringify(cache.config))
    cache=v;store(v);Plan.use(save,v,true);indicator()
    field('draft').hidden=!localStorage.getItem(profileKey()+'.draft')
+   if(typeof client!=='undefined'&&client&&view==='widget')client.display()
   }catch{connected=false;indicator()}
  }
  async function authorize(uid,id){
+  if(owner!==(uid||''))clearReport()
   owner=uid||'';connected=false;peer=''
+  activate(localStorage.getItem(parent()+'.selected')==='2'?2:1)
   field('plan').removeAttribute('aria-busy')
   cache=read()
   Plan.use(save,cache,false);indicator()
   ready=true
-  if(owner)await link(id||requested||localStorage.getItem(profileKey()+'.peer'))
+  if(owner)await link(id||requested||localStorage.getItem(parent()+'.peer'))
  }
  field('draft').onclick=()=>{
   const cfg=JSON.parse(localStorage.getItem(profileKey()+'.draft'))
@@ -77,13 +96,38 @@ const Dashboard=(()=>{
   if(cache.locked)cfg.balance=cache.config.balance
   Plan.preview(cfg);field('draft').hidden=true
  }
+ Accounts.bind(async to=>{
+  if(switching||updating||!ready)throw Error('Проверяем профиль. Повтори через секунду.')
+  switching=true
+  Accounts.render(slot,true)
+  try{
+   if(connected){
+    if(cache.version!=='2.5.0')throw Error('Для переключения обнови виджет до версии 2.5.0.')
+    const v=await send({type:'planSelect',from:slot,to})
+    if(v.slot!==to)throw Error('conflict')
+    activate(to);cache=v;store(v);Plan.use(save,v,true)
+    field('draft').hidden=!localStorage.getItem(profileKey()+'.draft')
+   }else{
+    activate(to);cache=read();Plan.use(save,cache,false)
+   }
+   indicator()
+   if(client)client.display()
+  }catch(e){
+   throw Error(e.message==='busy'?'Сначала нажми «Пауза» в виджете.':e.message.startsWith('Для переключения')?e.message:'Смена профиля не подтверждена. Проверь связь с расширением.')
+  }finally{switching=false;Accounts.render(slot)}
+ })
  setInterval(async()=>{
-  if(updating||document.hidden||!ready||Plan.isBusy()||Plan.isDirty())return
+  if(switching||updating||document.hidden||!ready||Plan.isBusy()||Plan.isDirty())return
   updating=true
   try{
    if(connected){
     const v=await send({type:'planRead'})
     if(Plan.isBusy()||Plan.isDirty())return
+    if((v.slot||1)!==slot){
+     activate(v.slot||1);cache=v;store(v);Plan.use(save,v,true)
+     if(client)client.display()
+     return
+    }
     if(v.revision!==cache.revision||v.locked!==cache.locked)store(v)
     cache=v;Plan.populate(v,true)
    }else if(owner&&peer)await link(peer)
@@ -93,7 +137,7 @@ const Dashboard=(()=>{
   }finally{updating=false}
  },12000)
  window.addEventListener('storage',e=>{
-  if(e.key===profileKey()+'.peer'&&owner&&!connected&&e.newValue&&!Plan.isDirty())link(e.newValue)
+  if(e.key===parent()+'.peer'&&owner&&!connected&&e.newValue&&!Plan.isDirty())link(e.newValue)
   if(e.key===profileKey()&&!connected&&!Plan.isDirty()){cache=read();Plan.populate(cache,false,true)}
  })
  field('changeProfile').onclick=()=>field('identity').click()
@@ -103,5 +147,5 @@ const Dashboard=(()=>{
   field('status').textContent='Проверяем профиль'
   setTimeout(()=>{if(!ready)authorize('')},12000)
  }
- return {authorize,link}
+ return {authorize,link,active:()=>slot}
 })()

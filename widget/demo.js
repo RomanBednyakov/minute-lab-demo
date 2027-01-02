@@ -3,7 +3,7 @@ const el=x=>document.getElementById(x)
 const show=m=>new Date(m*60000).toISOString().slice(0,16).replace('T',' ')
 const ext=location.protocol==='chrome-extension:'
 const num=v=>v==null?'Нет данных':v.toLocaleString('ru-RU',{maximumFractionDigits:2})
-let stat=null,term=5
+let stat=null,term=5,current=''
 function lines(root,values){
  root.replaceChildren()
  const labels=Array.from(root.closest('table').querySelectorAll('th'),x=>x.textContent)
@@ -28,9 +28,11 @@ for(let d=1;d<=5;d++){
 }
 async function refresh(){
  try{
- const {ok,stats:r,diagnostics=[],alias,role}=await chrome.runtime.sendMessage({type:'status'})
+ const {ok,stats:r,diagnostics=[],alias,role,slot,profile,progress}=await chrome.runtime.sendMessage({type:'status'})
  if(!ok||!r)throw Error('profile')
- el('journalUser').textContent=alias||role||'Демо Binarium'
+ el('journalUser').textContent=Accounts.title(slot)+(alias?' ('+alias+')':'')
+ el('progress').textContent=Accounts.why(r.total,progress)
+ current=profile
  lines(el('diagnostics'),diagnostics.map(d=>[new Date(d.ts*1000).toISOString().slice(11,19),d.slot,d.asset||'Нет данных',why[d.reason]||d.reason]))
  stat=r
  const data=Object.entries(r.by_asset)
@@ -46,8 +48,8 @@ async function refresh(){
  lines(el('events'),r.last.map(e=>[e.asset,show(e.minute),strategyLabels[e.rule]||e.rule,e.term,e.side>0?'Рост':'Снижение',e.payout==null?'Неизвестна':e.payout+'%',num(e.stake),e.chosen?'Выбран':'Пропуск',why[e.reason],num(e.estimate),e.status==='pending'?'Открыто':e.status==='missing'?'Нет цены':e.result===1?'Победа':e.result===-1?'Потеря':'Возврат',e.chosen&&e.pnl!=null?num(e.pnl):'Не учтено']))
  draw()
  }catch(e){
-  stat=null
-  for(const id of ['journalUser','diagnostics','total','summary','tabs','time','events','quick','matrix','notice'])el(id).replaceChildren()
+  stat=null;current=''
+  for(const id of ['journalUser','progress','diagnostics','total','summary','tabs','time','events','quick','matrix','notice'])el(id).replaceChildren()
   el('status').textContent='Журнал недоступен. Проверь профиль и заново открой журнал.'
  }
 }
@@ -59,14 +61,15 @@ for(const fmt of ['json','csv'])el(fmt).onclick=async()=>{
  el('csv').disabled=el('json').disabled=true
  let url
  try{
-  const x=await chrome.runtime.sendMessage({type:'export'})
+  if(!current)throw Error('profile')
+  const x=await chrome.runtime.sendMessage({type:'export',profile:current})
   if(!x?.ok)throw Error('export')
   const {stats,observations,events,buffer,config,diagnostics=[]}=x
   const data={stats:{...stats,active:stats.active.map(({cash,...v})=>v)},observations,events,buffer,config,diagnostics}
   const text=fmt==='csv'?LabExport.encode(data,strategyLabels,why):JSON.stringify(data)
   url=URL.createObjectURL(new Blob([text],{type:fmt==='csv'?'text/csv;charset=utf-8':'application/json'}))
   const link=document.createElement('a')
-  link.href=url;link.download='minute-lab.'+fmt
+  link.href=url;link.download='minute-lab-'+x.slot+'.'+fmt
   document.body.append(link);link.click();link.remove()
   status.textContent=fmt.toUpperCase()+' готов. Замеров '+observations.length+', решений '+events.length+'.'
  }catch{
@@ -76,4 +79,5 @@ for(const fmt of ['json','csv'])el(fmt).onclick=async()=>{
   if(url)setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
 }
+chrome.storage.onChanged.addListener((d,area)=>{if(area==='local'&&Object.keys(d).some(k=>k.startsWith('paperSlot.')))refresh()})
 refresh();setInterval(refresh,10000)

@@ -59,6 +59,7 @@ const Journal=(()=>{
    }
    if(dirty)db.states.put(state,id)
    const result={alias:state.alias||'',revision:state.revision||0,candidate:s.pending.find(e=>e.chosen),duplicate,stats:Study.report(s),config:state.cfg,waiting:state.batch?.rows.length||0,dirty}
+   result.progress=Accounts.progress(s,state.cfg)
    if(exportAll){
     const range=IDBKeyRange.bound([id],[id,[]])
     result.observations=await request(db.bars.getAll(range))
@@ -83,5 +84,14 @@ const Journal=(()=>{
    })
   })
  }
- return {get,put,change,diagnostic}
+ async function summaries(base){
+  return use(['states'],'readonly',async db=>{
+   return Promise.all([1,2].map(async n=>{
+    const v=await request(db.states.get(Accounts.id(base,n)))
+    if(!v?.s?.total?.samples)return null
+    return {...Profiles.summary(Study.report(v.s)),progress:Accounts.progress(v.s,v.cfg)}
+   }))
+  })
+ }
+ return {get,put,change,diagnostic,summaries}
 })()

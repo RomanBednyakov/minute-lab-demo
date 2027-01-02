@@ -24,9 +24,9 @@ const Plan=(()=>{
  profileBtn.innerHTML='<span class="avatar" id="avatar"></span><span class="who"><b id="displayName">Профиль</b><small id="roleLabel">На устройстве</small></span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15z"/></svg>'
  $('plan').innerHTML=''+
  '<section class="balanceCard"><div class="horizon" aria-hidden="true"></div>'+
- '<div class="balanceTop"><span id="balanceLabel">Баланс расчёта</span><span class="demoTag">Демо</span></div>'+
+ '<div class="balanceTop"><span id="balanceLabel">Виртуальный баланс</span><span class="demoTag">Демо</span></div>'+
  '<div class="big"><strong id="sum">Загрузка</strong> <span>ед.</span></div>'+
- '<p id="balanceText">Виртуальные единицы Minute Lab</p>'+
+ '<p id="balanceText">Расчёт Minute Lab</p>'+
  '<div class="outcomes"><div>Ставка<b id="singleSize"></b></div><div>Закрыто<b id="closedCount"></b></div><div>Результат<b id="planResult"></b></div></div></section>'+
  '<form class="settingsCard" id="params" novalidate><div class="flexLine"><h2>Параметры</h2><button id="chooseRules" type="button" class="linkButton"></button></div>'+
  '<div class="amountFields"><label class="control"><span>Стартовый баланс</span><span class="amountBox"><input id="initial" inputmode="decimal" autocomplete="off" maxlength="16" required aria-label="Стартовый баланс"><span>ед.</span></span></label>'+
@@ -59,9 +59,9 @@ const Plan=(()=>{
   $('sum').textContent=!check||check[0]!=='initial'?number(balance):'Проверь сумму'
   $('singleSize').textContent=check?'Проверь ввод':number(bet)+' ед.'
   $('closedCount').textContent=number(n)
-  $('planResult').textContent=n?(pnl>0?'+':'')+number(pnl)+' ед.':'Нет сделок'
-  $('balanceLabel').textContent=dirty?'Предпросмотр':online?'Баланс расчёта':'Расчёт на сайте'
-  $('balanceText').textContent=check?'Проверь параметры расчёта':dirty?'Изменения ещё не сохранены':mode==='percent'?number(cfg.amount)+'% баланса на одну ставку':'Виртуальные единицы Minute Lab'
+  $('planResult').textContent=n?(pnl>0?'+':'')+number(pnl)+' ед.':'Нет позиций'
+  $('balanceLabel').textContent=dirty?'Предпросмотр':online?'Виртуальный баланс':'Расчёт на сайте'
+  $('balanceText').textContent=check?'Проверь параметры расчёта':dirty?'Изменения ещё не сохранены':mode==='percent'?number(cfg.amount)+'% баланса на одну ставку':'Фиксированная ставка без удвоений'
   $('chooseRules').textContent=rules.length===5?'Все 5 стратегий':'Стратегии '+rules.length+' из 5'
   $('limitInfo').hidden=!state?.locked
   $('initial').disabled=!!state?.locked
@@ -89,11 +89,11 @@ const Plan=(()=>{
    mode=c.mode;terms=[...c.terms];rules=[...c.rules];dirty=false;status(defaultMessage())
   }else if(wasDirty&&changed)status('Параметры изменились в другом окне. Обнови страницу.',true)
   ready=true
-  const name=v.alias||'Указать имя'
+  const name=v.alias||(v.slot===2?'Профиль 2':'Тест')
   $('displayName').textContent=name
-  $('avatar').textContent=v.alias?Array.from(v.alias)[0].toUpperCase():'М'
-  $('roleLabel').textContent=v.role||'Этот браузер'
-  $('profileRole').textContent='Профиль Minute Lab. '+$('roleLabel').textContent+'.'
+  $('avatar').textContent=v.alias?Array.from(v.alias)[0].toUpperCase():String(v.slot||1)
+  $('roleLabel').textContent=v.alias?'Мой профиль':'Указать имя'
+  $('profileRole').textContent=Accounts.title(v.slot||1)+'. Имя не меняет права доступа.'
   profileBtn.disabled=false;$('params').inert=false
   paint()
  }

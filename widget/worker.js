@@ -1,5 +1,5 @@
 'use strict'
-importScripts('study.js','db.js','profile.js')
+importScripts('accounts.js','study.js','db.js','profile.js')
 const setup=()=>chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true}).catch(()=>{})
 chrome.runtime.onInstalled.addListener(setup)
 chrome.runtime.onStartup.addListener(setup)
@@ -12,6 +12,22 @@ function serialize(work){
 function complete(task,reply){
  serialize(task).then(reply,e=>reply({ok:false,error:['settings','balance','busy','conflict','alias'].includes(e?.message)?e.message:'unavailable'})).catch(()=>{})
  return true
+}
+async function selected(){
+ const source=await Profiles.current()
+ const key='paperSlot.'+source.id
+ const n=(await chrome.storage.local.get(key))[key]===2?2:1
+ return {...source,base:source.id,key,slot:n,id:Accounts.id(source.id,n)}
+}
+async function select(p,msg,fromSite=false){
+ if(![1,2].includes(msg.to)||p.slot!==msg.from||(!fromSite&&msg.profile!==p.id))throw Error('conflict')
+ if(p.slot===msg.to)return p
+ const running=(await chrome.storage.local.get('enabled')).enabled===true
+ if(running&&(fromSite||msg.pause!==true))throw Error('busy')
+ await chrome.storage.local.set({enabled:false,[p.key]:msg.to})
+ await chrome.storage.session.remove('active')
+ await chrome.storage.session.remove('flushAt')
+ return {...p,id:Accounts.id(p.base,msg.to),slot:msg.to}
 }
 const now=()=>Math.floor(Date.now()/1000)
 const codes=['unverified_mode','hover','market','interval','timer','payout','clock','clock_stale','legend','fields','price','range','candle_reset','stale_price','recreated','left','pause','new_market','expired','rejected','resumed','duplicate','closed','loading']
@@ -47,10 +63,14 @@ async function clearTab(tab,doc,reason='closed'){
  })
 }
 async function handle(msg,sender,internal){
+ if(internal&&msg.type==='selectSlot'){
+  const target=await select(await selected(),msg)
+  return {ok:true,slot:target.slot}
+ }
  if(internal&&['planSave','planName'].includes(msg.type))return changePlan(msg)
  if(internal&&msg.type==='link')return Profiles.start()
  if(internal&&msg.type==='resume'){
-  const p=await Profiles.current()
+  const p=await selected()
   if(p.id!==msg.profile)return {ok:false}
   await chrome.storage.local.set({enabled:true})
   return {ok:true}
@@ -65,7 +85,7 @@ async function handle(msg,sender,internal){
   const active=(await chrome.storage.session.get('active')).active?.[tab]
   if(active)await clearTab(tab,sender.documentId,msg.reason)
   else if(msg.reason!=='unverified_mode'&&(await chrome.storage.local.get('enabled')).enabled){
-   const p=await Profiles.current()
+   const p=await selected()
    await note(p.id,await slotFor(tab),msg.reason)
   }
   return {ok:true}
@@ -77,7 +97,8 @@ async function handle(msg,sender,internal){
   row=Study.parse(msg.row,now(),msg.type==='sample')
   if(!row){await clearTab(tab,sender.documentId,'rejected');return {ok:false}}
  }
- const p=await Profiles.current()
+ const p=await selected()
+ if(internal&&msg.profile&&msg.profile!==p.id&&!['status'].includes(msg.type))throw Error('conflict')
  if(!internal){
   const slot=await slotFor(tab)
   row.slot=slot
@@ -116,13 +137,13 @@ async function handle(msg,sender,internal){
  if(msg.type==='team')return {ok:true,group:await Profiles.group(p)}
  const synced=p.cloud?(await Journal.get('synced'))?.time:null
  x.diagnostics=await Journal.diagnostic(p.id,null,msg.type==='export')
- return {ok:true,profile:p.id,locked:x.stats.total.chosen>0,role:p.role,paired:p.cloud,synced,enabled:on,...x}
+ return {ok:true,profile:p.id,slot:p.slot,locked:x.stats.total.chosen>0,role:p.role,paired:p.cloud,synced,enabled:on,...x}
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(sender.id!==chrome.runtime.id||!msg||sender.tab?.incognito)return false
  const internal=['index.html','journal.html'].some(path=>sender.url===chrome.runtime.getURL(path))
  if(internal){
-  if(!['resume','planSave','planName','status','save','link','export','pause','team'].includes(msg.type))return false
+  if(!['selectSlot','resume','planSave','planName','status','save','link','export','pause','team'].includes(msg.type))return false
  }else if(!['sample','beat','close'].includes(msg.type)||!sender.frameId||(sender.documentLifecycle&&sender.documentLifecycle!=='active')||!Number.isInteger(sender.tab?.id)||
   !/^https:\/\/binarium\.com\/assets\/terminal\/app\/base\/index\.html(?:[?#]|$)/.test(sender.url||''))return false
  return complete(()=>handle(msg,sender,internal),reply)
@@ -130,10 +151,12 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
 // Only an already-bound profile can exchange virtual settings with its own
 // dashboard. No remote control of collection, profile grants or journal access.
 async function changePlan(msg,sender=null){
- const p=await Profiles.current()
+ let p=await selected()
  if(sender&&(!p.cloud||p.owner!==msg.owner||sender.frameId!==0||sender.tab?.incognito||
   sender.url?.split(/[?#]/)[0]!=='https://romanbednyakov.github.io/minute-lab-demo/'))return {ok:false}
  if(!sender&&msg.profile!==p.id)return {ok:false,error:'conflict'}
+ if(sender&&msg.type==='planSelect')p=await select(p,msg,true)
+ if(sender&&['planName','planSave'].includes(msg.type)&&(msg.slot??1)!==p.slot)throw Error('conflict')
  const name=msg.type==='planName',save=msg.type==='planSave'
  const edit=name?{revision:msg.revision,alias:msg.alias}:save?{revision:msg.revision}:null
  const cfg=save?Study.config(msg.config):null
@@ -141,12 +164,12 @@ async function changePlan(msg,sender=null){
  const x=await Journal.change(p.id,now(),null,cfg,false,edit)
  const {w,l,refund,net}=x.stats.total
  return {ok:true,portfolio:{w,l,refund,net},config:x.config,alias:x.alias,revision:x.revision,locked:x.stats.total.chosen>0,
-  role:p.role,version:'2.3.0',enabled:(await chrome.storage.local.get('enabled')).enabled===true}
+  role:p.role,slot:p.slot,version:'2.5.0',progress:x.progress,enabled:(await chrome.storage.local.get('enabled')).enabled===true}
 }
 chrome.runtime.onMessageExternal.addListener((msg,sender,reply)=>{
  if(!msg||!sender.tab||sender.tab.incognito||sender.frameId!==0||
  sender.url?.split(/[?#]/)[0]!=='https://romanbednyakov.github.io/minute-lab-demo/')return false
- if(['planRead','planSave','planName'].includes(msg.type))return complete(()=>changePlan(msg,sender),reply)
+ if(['planRead','planSave','planName','planSelect'].includes(msg.type))return complete(()=>changePlan(msg,sender),reply)
  if(['connect','confirm'].includes(msg.type))return complete(()=>Profiles.pair(msg,sender),reply)
  return false
 })
