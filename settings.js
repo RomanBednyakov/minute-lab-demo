@@ -2,8 +2,8 @@
 // Settings stay on this device. A disconnected browser only saves a draft.
 const Dashboard=(()=>{
  const key='minute-lab.v23.'
- const build='2.6.2'
- const switchable=['2.5.0','2.6.0','2.6.1',build]
+ const build='2.6.3'
+ const switchable=['2.5.0','2.6.0','2.6.1','2.6.2',build]
  const supported=['2.3.0',...switchable]
  const requested=location.hash.match(/^#widget=([a-p]{32})$/)?.[1]
  if(requested)history.replaceState(null,'',location.pathname+location.search)

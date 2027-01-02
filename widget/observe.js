@@ -57,8 +57,9 @@ function tracker(){
 }
 let sent='',busy=false,enabled=false,prior='',last=0,fault='',hooked=null
 const track=tracker()
+let run=null,received=0
 function notify(message){
- try{return chrome.runtime.sendMessage(message).catch(()=>null)}
+ try{return chrome.runtime.sendMessage({...message,run}).catch(()=>null)}
  catch{enabled=false;hook.disconnect();return Promise.resolve(null)}
 }
 function resetFrame(reason){
@@ -66,12 +67,6 @@ function resetFrame(reason){
  if(enabled&&prior)notify({type:'close',reason})
  prior='';fault='';last=0
 }
-chrome.storage.local.get('enabled').then(v=>enabled=v.enabled===true).catch(()=>{enabled=false})
-chrome.storage.onChanged.addListener((d,area)=>{
- if(area!=='local'||!d.enabled)return
- if(!d.enabled.newValue)resetFrame('pause')
- enabled=d.enabled.newValue===true
-})
 async function tick(){
  if(!enabled||busy)return
  const now=Math.floor(Date.now()/1000)
@@ -102,7 +97,35 @@ function attach(){
  if(c)hook.observe(c,{characterData:true,childList:true,subtree:true})
 }
 window.addEventListener('pagehide',()=>resetFrame('left'))
-attach()
+function applyRun(next){
+ if(run===next)return
+ enabled=false
+ resetFrame('pause')
+ hook.disconnect();hooked=null
+ run=next;sent=''
+ enabled=typeof run==='string'&&run.length>0
+ if(enabled)attach()
+}
+chrome.runtime.onMessage.addListener((m,sender,reply)=>{
+ if(sender.id!==chrome.runtime.id||sender.tab)return false
+ if(m?.type==='observerProbe'){
+  const terminal=WalletMode.terminal()
+  reply({terminal,demo:terminal&&WalletMode.current()==='demo'})
+ }else if(m?.type==='observerRun'){
+  received++
+  applyRun(m.run&&WalletMode.terminal()?m.run:null)
+  reply({ok:run===m.run})
+ }
+ return false
+})
+function restore(){
+ const seq=++received
+ notify({type:'observerState'}).then(x=>{
+  if(seq===received)applyRun(x?.ok&&WalletMode.terminal()?x.run:null)
+ })
+}
+restore()
+window.addEventListener('pageshow',event=>{if(event.persisted)restore()})
 setInterval(()=>{if(enabled){attach();tick()}},2000)
 // Cash shown in the panel only, never persisted to the study.
 function readWallet(){

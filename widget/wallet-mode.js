@@ -146,12 +146,13 @@ const WalletMode=(()=>{
   finally{busy=false;invalidate()}
  }
  chrome.runtime.onMessage.addListener((m,sender,reply)=>{
-  if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('index.html')||
+  const prefix=chrome.runtime.getURL('index.html')+'?tabId='
+  if(sender.id!==chrome.runtime.id||!sender.url?.startsWith(prefix)||!/^\d+$/.test(sender.url.slice(prefix.length))||
    !terminal()||sender.tab?.incognito)return false
   if(m?.type==='readWalletMode'){reply(preview());return false}
   if(m?.type!=='chooseWalletMode'||m.frame!==frame)return false
   choose(m).then(reply,()=>reply({error:'unconfirmed'})).catch(()=>{})
   return true
  })
- return {current}
+ return {current,terminal}
 })()

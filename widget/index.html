@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="panel.css">
 <script defer src="accounts.js"></script><script defer src="plan.js"></script><script defer src="panel.js"></script><script defer src="wallet-panel.js"></script></head>
 <body data-surface="widget"><main>
-<header class="topbar"><span class="logo"><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</span><small id="build" aria-label="Версия расширения">2.6.2</small></header>
+<header class="topbar"><span class="logo"><i aria-hidden="true"><em></em><em></em><em></em></i>Minute Lab</span><small id="build" aria-label="Версия расширения">2.6.3</small></header>
 <div class="userSelect" role="group" aria-label="Профиль Minute Lab"><button type="button" data-user="1" aria-pressed="true" disabled>Пользователь 1 (тест)</button><button type="button" data-user="2" aria-pressed="false" disabled>Пользователь 2</button></div><p id="switchNote" class="bad" role="status" hidden></p>
 <section class="surface" id="walletMode" data-mode="unknown">
 <div class="flexLine"><div><small>Binarium в этой вкладке</small><h2 id="walletTitle">Проверяем счёт</h2></div>
@@ -16,6 +16,7 @@
 <div><input id="walletText" type="text" maxlength="24" autocomplete="off" spellcheck="false" required><button id="walletSubmit" class="primary" type="submit">Перейти</button></div></form>
 <p id="walletNote" role="status"></p></section>
 <div id="session"><div><b id="state" role="status">Загрузка</b><small id="seen"></small></div><button id="enable" disabled>Начать</button></div>
+<p class="bad" role="alert" id="startNote" hidden></p>
 <p class="bad" role="alert" id="error" hidden></p>
 <div id="plan"></div><section class="surface explain"><h2>Виртуальный портфель</h2><p id="why"></p><p id="pred"></p></section>
 <section class="surface" id="screen"><div class="flexLine"><h2>Учебные вкладки</h2><span id="active"></span></div>
@@ -23,6 +24,6 @@
 <div class="links"><a class="button" href="journal.html" target="_blank" rel="noopener">Журнал и файлы</a><a class="button" target="_blank" rel="noopener" id="dashboard">Открыть сайт</a></div>
 
 <details><summary>Статистика</summary><div class="seg"><button id="personal" aria-pressed="true">Личная</button><button id="team" aria-pressed="false" disabled>Общая</button></div><div id="metrics"></div></details>
-<details><summary>Как это работает</summary><button id="link" hidden>Подключить облако</button><p id="cloudState"></p><p>Нужны демосчёт, свечи 1m и таймер от 1 до 5 минут. Убери указатель с графика. Если режим счёта не подтверждён, график исключается.</p>
+<details><summary>Как это работает</summary><button id="link" hidden>Подключить облако</button><p id="cloudState"></p><p>Открой Minute Lab и нажми «Начать» отдельно на каждой нужной вкладке. Для остановки нажми «Пауза» на той же вкладке. Нужны демосчёт, свечи 1m и таймер от 1 до 5 минут. Убери указатель с графика. Если режим счёта не подтверждён, график исключается.</p>
 <p>Для выбора нужны 50 закрытых исходов по одному рынку, сроку и правилу с известной выплатой и положительной оценкой. Сделки моделируются в Minute Lab. «Сменить» переключает счёт в открытом терминале. Проверь выбор на остальных вкладках. Сделки в Binarium не отправляются.</p><a href="calculator.html" target="_blank" rel="noopener">Калькулятор Binance</a></details>
 </main></body></html>

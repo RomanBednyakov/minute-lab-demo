@@ -1,8 +1,30 @@
 'use strict'
 importScripts('accounts.js','study.js','db.js','profile.js')
-const setup=()=>chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true}).catch(()=>{})
+// No window-wide panel. Only a toolbar click can open this tab's instance.
+const panelPath=id=>'index.html?tabId='+id
+const setup=()=>Promise.all([
+ chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:false}),
+ chrome.sidePanel.setOptions({enabled:false}),
+ chrome.storage.local.remove('enabled')
+]).catch(()=>{})
 chrome.runtime.onInstalled.addListener(setup)
 chrome.runtime.onStartup.addListener(setup)
+function openPanel(tab){
+ if(!Number.isInteger(tab?.id)||tab.id<0||tab.incognito)return
+ const tabId=tab.id
+ // Keep both calls in the action's user gesture. There is no global fallback.
+ const configured=chrome.sidePanel.setOptions({tabId,path:panelPath(tabId),enabled:true})
+ const opened=chrome.sidePanel.open({tabId})
+ return Promise.all([configured,opened]).then(()=>chrome.action.setBadgeText({tabId,text:''}))
+  .catch(()=>chrome.action.setBadgeText({tabId,text:'!'}).catch(()=>{}))
+}
+chrome.action.onClicked.addListener(openPanel)
+function panelId(url){
+ const prefix=chrome.runtime.getURL('index.html')+'?tabId='
+ if(!url?.startsWith(prefix))return null
+ const id=Number(url.slice(prefix.length))
+ return Number.isSafeInteger(id)&&id>=0&&url===prefix+id?id:null
+}
 let chain=Promise.resolve()
 function serialize(work){
  const result=chain.then(work)
@@ -10,7 +32,7 @@ function serialize(work){
  return result
 }
 function complete(task,reply){
- serialize(task).then(reply,e=>reply({ok:false,error:['settings','balance','busy','conflict'].includes(e?.message)?e.message:'unavailable'})).catch(()=>{})
+ serialize(task).then(reply,e=>reply({ok:false,error:['settings','balance','busy','conflict','terminal','demo','inactive'].includes(e?.message)?e.message:'unavailable'})).catch(()=>{})
  return true
 }
 async function selected(){
@@ -22,23 +44,23 @@ async function selected(){
 async function select(p,msg,fromSite=false){
  if(![1,2].includes(msg.to)||p.slot!==msg.from||(!fromSite&&msg.profile!==p.id))throw Error('conflict')
  if(p.slot===msg.to)return p
- const running=(await chrome.storage.local.get('enabled')).enabled===true
+ const running=await anyRun(p)
  if(running&&(fromSite||msg.pause!==true))throw Error('busy')
- await chrome.storage.local.set({enabled:false,[p.key]:msg.to})
- await chrome.storage.session.remove('active')
+ await stopAll()
+ await chrome.storage.local.set({[p.key]:msg.to})
  await chrome.storage.session.remove('flushAt')
  return {...p,id:Accounts.id(p.base,msg.to),slot:msg.to}
 }
 const now=()=>Math.floor(Date.now()/1000)
 const codes=['unverified_mode','hover','market','interval','timer','payout','clock','clock_stale','legend','fields','price','range','candle_reset','stale_price','recreated','left','pause','new_market','expired','rejected','resumed','duplicate','closed','loading']
 async function note(owner,slot,reason,asset){
- if(!owner||!codes.includes(reason))return
+ if(!owner||!slot||!codes.includes(reason))return
  await Journal.diagnostic(owner,{ts:now(),slot,source:'widget',reason,asset:asset||null})
 }
 async function registry(update){
  const list=(await chrome.storage.session.get('active')).active||{}
  let changed=false
- for(const [k,v] of Object.entries(list))if(now()-v.seen>25){
+ for(const [k,v] of Object.entries(list))if(!v.slot||now()-v.seen>25){
   await note(v.owner,v.slot,'expired',v.asset);delete list[k];changed=true
  }
  if(update)await update(list)
@@ -62,42 +84,84 @@ async function clearTab(tab,doc,reason='closed'){
   }
  })
 }
+// Permissions to collect live only in this browser session, independent of
+// the list of recent quotes. Stale data never starts or re-enables a tab.
+async function runs(){return (await chrome.storage.session.get('runs')).runs||{}}
+const anyRun=async p=>Object.values(await runs()).some(v=>v.owner===p.id)
+async function tell(tab,run){
+ try{return await chrome.tabs.sendMessage(tab,{type:'observerRun',run})}catch{return null}
+}
+async function stop(tab,reason){
+ const list=await runs()
+ if(list[tab]){
+  delete list[tab]
+  await chrome.storage.session.set({runs:list})
+  await tell(tab,null)
+ }
+ await clearTab(tab,null,reason)
+}
+async function stopAll(){
+ const list=await runs()
+ await chrome.storage.session.remove('runs')
+ await Promise.all(Object.keys(list).map(id=>tell(Number(id),null)))
+ await chrome.storage.session.remove('active')
+}
+async function probe(tab){
+ try{return await chrome.tabs.sendMessage(tab,{type:'observerProbe'})}catch{return null}
+}
+async function control(msg,tab){
+ if(tab===null)throw Error('inactive')
+ const p=await selected()
+ if(p.id!==msg.profile)throw Error('conflict')
+ if(msg.type==='pause'){
+  await stop(tab,'pause')
+  return {ok:true}
+ }
+ const status=await probe(tab)
+ if(!status?.terminal)throw Error('terminal')
+ if(!status.demo)throw Error('demo')
+ const current=await chrome.tabs.get(tab)
+ if(!current?.active||current.incognito||current.discarded)throw Error('inactive')
+ const list=await runs()
+ const run=list[tab]?.owner===p.id?list[tab].run:crypto.randomUUID()
+ list[tab]={owner:p.id,run}
+ await chrome.storage.session.set({runs:list})
+ if(!(await tell(tab,run))?.ok){
+  await stop(tab,'rejected')
+  throw Error('terminal')
+ }
+ return {ok:true}
+}
 async function handle(msg,sender,internal){
+ const tab=internal?panelId(sender.url):sender.tab.id
  if(internal&&msg.type==='selectSlot'){
   const target=await select(await selected(),msg)
   return {ok:true,slot:target.slot}
  }
  if(internal&&msg.type==='planSave')return changePlan(msg)
  if(internal&&msg.type==='link')return Profiles.start()
- if(internal&&msg.type==='resume'){
-  const p=await selected()
-  if(p.id!==msg.profile)return {ok:false}
-  await chrome.storage.local.set({enabled:true})
-  return {ok:true}
- }
- if(internal&&msg.type==='pause'){
-  await chrome.storage.local.set({enabled:false})
-  await chrome.storage.session.remove('active')
-  return {ok:true}
- }
- const tab=sender.tab?.id
+ if(internal&&['resume','pause'].includes(msg.type))return control(msg,tab)
+ const list=await runs()
+ const entry=list[tab]
+ if(!internal&&!entry)return {ok:false}
+ if(!internal&&msg.type!=='observerState'&&(!msg.run||msg.run!==entry.run))return {ok:false}
+ const p=await selected()
+ const enabled=entry?.owner===p.id
+ if(!internal&&!enabled)return {ok:false}
+ if(!internal&&msg.type==='observerState')return {ok:true,run:entry.run}
  if(!internal&&msg.type==='close'){
   const active=(await chrome.storage.session.get('active')).active?.[tab]
   if(active)await clearTab(tab,sender.documentId,msg.reason)
-  else if(msg.reason!=='unverified_mode'&&(await chrome.storage.local.get('enabled')).enabled){
-   const p=await selected()
+  else if(msg.reason!=='unverified_mode'){
    await note(p.id,await slotFor(tab),msg.reason)
   }
   return {ok:true}
  }
- const enabled=(await chrome.storage.local.get('enabled')).enabled===true
- if(!internal&&!enabled)return {ok:false}
  let row=null
  if(!internal){
   row=Study.parse(msg.row,now(),msg.type==='sample')
   if(!row){await clearTab(tab,sender.documentId,'rejected');return {ok:false}}
  }
- const p=await selected()
  if(internal&&msg.profile&&msg.profile!==p.id&&!['status'].includes(msg.type))throw Error('conflict')
  if(!internal){
   const slot=await slotFor(tab)
@@ -123,8 +187,7 @@ async function handle(msg,sender,internal){
  const x=await Journal.change(p.id,now(),msg.type==='sample'?row:null,internal&&msg.type==='save'?msg.config:null,msg.type==='export')
  if(!internal&&x.duplicate)await note(p.id,row.slot,'duplicate',row.asset)
  await chrome.storage.session.set({flushAt:now()})
- if(internal&&msg.type==='save')await chrome.storage.local.set({enabled:true})
- const on=enabled||msg.type==='save'
+ const on=Object.values(list).some(v=>v.owner===p.id)
  if(p.cloud&&x.stats.total.samples){
   const at=(await chrome.storage.session.get('attempt')).attempt||0
   if(now()-at>=30){
@@ -133,18 +196,22 @@ async function handle(msg,sender,internal){
   }
  }
  if(!internal)return {ok:true}
- x.stats.active=on?Object.values(await registry()).filter(v=>v.owner===p.id).map(({slot,asset,seen,rate,timer,cash})=>({slot,asset,seen,rate,timer,cash})):[]
+ const active=on?await registry():{}
+ x.stats.active=Object.entries(active).filter(([id,v])=>list[id]?.owner===p.id&&v.owner===p.id)
+  .map(([, {slot,asset,seen,rate,timer,cash}])=>({slot,asset,seen,rate,timer,cash}))
  if(msg.type==='team')return {ok:true,group:await Profiles.group(p)}
  const synced=p.cloud?(await Journal.get('synced'))?.time:null
  x.diagnostics=await Journal.diagnostic(p.id,null,msg.type==='export')
- return {ok:true,profile:p.id,slot:p.slot,locked:x.stats.total.chosen>0,role:p.role,paired:p.cloud,synced,enabled:on,...x}
+ const here=enabled&&active[tab]?.owner===p.id
+ return {ok:true,profile:p.id,slot:p.slot,locked:x.stats.total.chosen>0,role:p.role,paired:p.cloud,
+  synced,enabled,anyRunning:on,here,lastSeen:here?active[tab].seen:null,...x}
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(sender.id!==chrome.runtime.id||!msg||sender.tab?.incognito)return false
- const internal=['index.html','journal.html'].some(path=>sender.url===chrome.runtime.getURL(path))
+ const internal=panelId(sender.url)!==null||['index.html','journal.html'].some(path=>sender.url===chrome.runtime.getURL(path))
  if(internal){
   if(!['selectSlot','resume','planSave','status','save','link','export','pause','team'].includes(msg.type))return false
- }else if(!['sample','beat','close'].includes(msg.type)||!sender.frameId||(sender.documentLifecycle&&sender.documentLifecycle!=='active')||!Number.isInteger(sender.tab?.id)||
+ }else if(!['observerState','sample','beat','close'].includes(msg.type)||!sender.frameId||(sender.documentLifecycle&&sender.documentLifecycle!=='active')||!Number.isInteger(sender.tab?.id)||
   !/^https:\/\/binarium\.com\/assets\/terminal\/app\/base\/index\.html(?:[?#]|$)/.test(sender.url||''))return false
  return complete(()=>handle(msg,sender,internal),reply)
 })
@@ -164,14 +231,31 @@ async function changePlan(msg,sender=null){
  const x=await Journal.change(p.id,now(),null,cfg,false,edit)
  const {w,l,refund,net}=x.stats.total
  return {ok:true,portfolio:{w,l,refund,net},config:x.config,revision:x.revision,locked:x.stats.total.chosen>0,
-  role:p.role,slot:p.slot,version:'2.6.2',progress:x.progress,enabled:(await chrome.storage.local.get('enabled')).enabled===true}
+  role:p.role,slot:p.slot,version:'2.6.3',progress:x.progress,enabled:await anyRun(p)}
 }
 chrome.runtime.onMessageExternal.addListener((msg,sender,reply)=>{
  if(!msg||!sender.tab||sender.tab.incognito||sender.frameId!==0||
  sender.url?.split(/[?#]/)[0]!=='https://romanbednyakov.github.io/minute-lab-demo/')return false
  if(['planRead','planSave','planSelect'].includes(msg.type))return complete(()=>changePlan(msg,sender),reply)
- if(['connect','confirm'].includes(msg.type))return complete(()=>Profiles.pair(msg,sender),reply)
+ if(['connect','confirm'].includes(msg.type))return complete(async()=>{
+  const result=await Profiles.pair(msg,sender)
+  if(msg.type==='confirm'&&result?.ok)await stopAll()
+  return result
+ },reply)
  return false
 })
-chrome.tabs.onRemoved.addListener(tab=>{serialize(async()=>{await clearTab(tab);await chrome.storage.session.remove('slot'+tab)})})
-chrome.tabs.onUpdated.addListener((tab,change)=>{if(change.status==='loading')serialize(()=>clearTab(tab,null,'loading'))})
+async function forget(tab){
+ await stop(tab,'closed')
+ await chrome.storage.session.remove('slot'+tab)
+}
+chrome.tabs.onRemoved.addListener(tab=>{serialize(()=>forget(tab))})
+chrome.tabs.onUpdated.addListener((tab,change)=>{
+ if(change.status==='loading')serialize(()=>clearTab(tab,null,'loading'))
+ if(change.status==='complete')serialize(async()=>{
+  const options=await chrome.sidePanel.getOptions({tabId:tab}).catch(()=>null)
+  if(options?.path!==panelPath(tab)&&!(await runs())[tab])return
+  if((await probe(tab))?.terminal)return
+  await forget(tab)
+  await chrome.sidePanel.setOptions({tabId:tab,enabled:false}).catch(()=>{})
+ })
+})

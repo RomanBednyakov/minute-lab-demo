@@ -2,7 +2,7 @@
 const ui=id=>document.getElementById(id)
 const num=x=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:2})
 const time=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
-let slot=1,profile='',running=false,loading=false,team=false,changing=false
+let slot=1,profile='',running=false,anyRunning=false,loading=false,team=false,changing=false
 ui('dashboard').href='https://romanbednyakov.github.io/minute-lab-demo/?v='+ui('build').textContent+'#widget='+chrome.runtime.id
 function row(root,name,value){
  const div=document.createElement('div'),span=document.createElement('span'),b=document.createElement('b')
@@ -19,7 +19,7 @@ function markets(x){
  list.replaceChildren()
  ui('active').textContent='Вкладки '+active.length
  const balance=shared(active.map(a=>a.cash?.balance)),bet=shared(active.map(a=>a.cash?.amount)),term=shared(active.map(a=>a.timer))
- ui('cash').textContent=!active.length?(x.enabled?'Открой учебный график с интервалом 1m.':'Сбор на паузе.'):
+ ui('cash').textContent=!active.length?(x.anyRunning?'Открой учебный график с интервалом 1m.':'Нет запущенных вкладок.'):
   [balance==null?'Нет общего баланса':'Баланс '+num(balance/100)+' ₽',bet?'ставка '+num(bet/100)+' ₽':'проверь сумму',term?term+' мин':'разные сроки'].join(', ')
  const counts=new Map()
  for(const a of active)counts.set(a.asset,(counts.get(a.asset)||0)+1)
@@ -31,14 +31,14 @@ function markets(x){
  }
  const chosen=x.candidate
  ui('next').textContent=chosen?[chosen.asset,chosen.side===1?'вверх':'вниз',chosen.term+' мин',num(chosen.stake)+' ед.'].join(', '):
-  x.enabled&&active.length?'Пока нет выбранной позиции.':''
+  x.anyRunning&&active.length?'Пока нет выбранной позиции.':''
 }
 Accounts.bind(async to=>{
  if(changing||loading)throw Error('Идёт обновление. Повтори через секунду.')
- if(running&&!confirm('При переключении сбор остановится. Открытые прогнозы могут остаться без цены. Продолжить?'))return
+ if(anyRunning&&!confirm('При переключении сбор остановится во всех запущенных вкладках. Открытые прогнозы могут остаться без цены. Продолжить?'))return
  changing=true;Accounts.render(slot,true)
  try{
-  await rpc({type:'selectSlot',from:slot,to,pause:running})
+  await rpc({type:'selectSlot',from:slot,to,pause:anyRunning})
   profile='';team=false
  }catch{throw Error('Профиль изменился. Проверь выбранного пользователя.')}
  finally{changing=false;await refresh()}
@@ -55,11 +55,11 @@ async function refresh(){
    Plan.use(rpc,x,true)
   }else if(!Plan.isBusy())Plan.populate(x,true)
   Plan.update(t)
-  running=x.enabled;ui('enable').disabled=changing
+  running=x.enabled;anyRunning=x.anyRunning;ui('enable').disabled=changing
   ui('enable').textContent=running?'Пауза':'Начать'
   ui('enable').classList.toggle('primary',!running)
-  ui('state').textContent=!running?'На паузе':x.stats.active.length?'Идёт наблюдение':'Ждём графики'
-  ui('seen').textContent=t.latest?'Замер в '+time(t.latest.ts*1000):'Пока нет замеров'
+  ui('state').textContent=!running?'На паузе':x.here?'Идёт наблюдение':'Ждём учебный график'
+  ui('seen').textContent=x.here&&x.lastSeen?'Замер в '+time(x.lastSeen*1000):running?'Пауза только для этой вкладки':'Запуск только для этой вкладки'
   markets(x)
   ui('why').textContent=Accounts.why(t,x.progress)
   ui('pred').textContent=Accounts.predictions([x.stats],x.config.terms.includes(5)?5:x.config.terms[0])
@@ -93,11 +93,22 @@ async function action(type){
  if(changing||Plan.isBusy())return
  if(type==='resume'&&Plan.isDirty()){ui('saveMessage').textContent='Перед запуском сохрани параметры.';ui('commit').focus();return}
  changing=true;ui('enable').disabled=true
- try{await rpc({type})}
- catch{ui('error').textContent='Команда не выполнена. Проверь подключение.';ui('error').hidden=false}
- finally{changing=false;await refresh()}
+ const message=ui('startNote')
+ message.hidden=true
+ try{
+  if(type==='resume'){
+   const [tab]=await chrome.tabs.query({currentWindow:true,active:true})
+   if(!tab||document.hidden||String(tab.id)!==new URLSearchParams(location.search).get('tabId'))throw Error('inactive')
+  }
+  await rpc({type})
+ }catch(e){
+  const reasons={terminal:'Нет связи с Binarium. Проверь вкладку терминала.',demo:'Для запуска выбери учебный счёт Binarium.',inactive:'Открой Minute Lab на нужной вкладке.'}
+  message.textContent=reasons[e.message]||'Команда не выполнена. Проверь подключение.'
+  message.hidden=false
+ }finally{changing=false;await refresh()}
 }
 ui('enable').onclick=()=>action(running?'pause':'resume')
 ui('link').onclick=()=>action('link')
-chrome.storage.onChanged.addListener((d,area)=>{if(area==='local'&&Object.keys(d).some(k=>k.startsWith('paperSlot.')))refresh()})
-refresh();setInterval(refresh,5000)
+chrome.storage.onChanged.addListener((d,area)=>{if((area==='local'&&Object.keys(d).some(k=>k.startsWith('paperSlot.')))||(area==='session'&&d.runs))refresh()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+refresh();setInterval(()=>{if(!document.hidden)refresh()},5000)

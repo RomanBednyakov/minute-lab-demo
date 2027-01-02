@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Minute Lab · демонаблюдения",
   "description": "Наблюдение за учебными графиками. Смена счёта Binarium по команде пользователя. Без отправки заявок.",
-  "version": "2.6.2",
+  "version": "2.6.3",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
@@ -10,9 +10,6 @@
   ],
   "action": {
     "default_title": "Minute Lab"
-  },
-  "side_panel": {
-    "default_path": "index.html"
   },
   "background": {
     "service_worker": "worker.js"

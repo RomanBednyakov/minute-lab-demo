@@ -2,6 +2,7 @@
 // A short-lived request to the active tab only. Nothing here is saved or sent to the site.
 ;(()=>{
  const el=id=>document.getElementById(id)
+ const owner=new URLSearchParams(location.search).get('tabId')
  const root=el('walletMode'),form=el('walletCommand'),input=el('walletText'),toggle=el('walletToggle')
  const errors={invalid:'Проверь название счёта.',stale:'Вкладка изменилась. Проверь счёт ещё раз.',
   changed:'Выбор счёта уже изменился.',blocked:'Элемент меню перекрыт. Проверь терминал.',
@@ -32,7 +33,7 @@
  async function active(){
   const tabs=await chrome.tabs.query({currentWindow:true,active:true})
   const tab=tabs.length===1?tabs[0]:null
-  if(!Number.isInteger(tab?.id)||tab.incognito||tab.discarded)throw Error('stale')
+  if(!Number.isInteger(tab?.id)||String(tab.id)!==owner||tab.incognito||tab.discarded)throw Error('stale')
   return tab.id
  }
  async function refresh(){
