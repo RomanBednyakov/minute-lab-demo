@@ -1,16 +1,17 @@
 'use strict'
 // Pure study engine. One committed batch per minute, no broker interfaces.
 const Study=(()=>{
+ const size=typeof module==='object'?require('./sizing.js'):Sizing
  const names={D:'Скачок цены',E:'Полосы и RSI',DE:'Скачок и RSI','16':'Третья свеча','16D':'Третья свеча и скачок'}
  const strategies=['D','E','DE','16','16D'],terms=[1,2,3,4,5]
- const defaults={balance:1000,mode:'fixed',amount:1,rules:strategies,terms}
+ const defaults={balance:1000,mode:'fixed',amount:1,sizing:'off',rules:strategies,terms}
  const round=x=>Math.round(x*100)/100
  function config(x){
   const valid=(list,allowed)=>Array.isArray(list)&&list.length>0&&list.every(v=>allowed.includes(v))&&new Set(list).size===list.length
-  if(!x||!Number.isFinite(x.balance)||x.balance<1||x.balance>1e8||round(x.balance)!==x.balance||
+  if(!x||!size.valid(x)||!Number.isFinite(x.balance)||x.balance<1||x.balance>1e8||round(x.balance)!==x.balance||
     !['fixed','percent'].includes(x.mode)||!Number.isFinite(x.amount)||x.amount<0.01||round(x.amount)!==x.amount||
     x.amount>(x.mode==='percent'?100:x.balance)||!valid(x.rules,strategies)||!valid(x.terms,terms))throw Error('settings')
-  return {balance:x.balance,mode:x.mode,amount:x.amount,rules:x.rules,terms:x.terms}
+  return {balance:x.balance,mode:x.mode,amount:x.amount,sizing:size.method(x),rules:x.rules,terms:x.terms}
  }
  function parse(r,now,sample){
   if(!r||r.account!=='ДЕМОСЧЕТ'||r.interval!=='1m'||r.timer!=='ТАЙМЕР'||typeof r.asset!=='string'||
@@ -53,7 +54,7 @@ const Study=(()=>{
   return {samples:0,gaps:0,expected:0,signals:0,skipped:0,chosen:0,settled:0,w:0,l:0,refund:0,pending:0,unknown:0,net:0,dd:0,peak:0,turn:0,assumed:0,hit:null,per100:null}
  }
  function initial(){
-  return {start:null,end:null,total:empty(),by_asset:{},minutes:0,full:0,matrix:strategies.flatMap(rule=>terms.map(d=>({...empty(),rule,label:names[rule],d}))),recent:[],history:{},counts:{},coverage:{},busy:{},pending:[],until:0}
+  return {cycle:null,cycleId:0,start:null,end:null,total:empty(),by_asset:{},minutes:0,full:0,matrix:strategies.flatMap(rule=>terms.map(d=>({...empty(),rule,label:names[rule],d}))),recent:[],history:{},counts:{},coverage:{},busy:{},pending:[],until:0}
  }
  function tally(row,e,close){
   if(!close){
@@ -84,15 +85,25 @@ const Study=(()=>{
     e.status='observed';e.exit=r.c;e.exit_ts=r.ts
     e.result=Math.sign(e.side*(e.exit-e.entry))
     if(e.payout!=null&&e.stake>0)e.pnl=e.result===1?round(e.stake*e.payout/100):e.result*e.stake
+    if(e.forecastStake!=null&&e.payout!=null&&e.forecastStake>0)
+     e.forecastPnl=e.result===1?round(e.forecastStake*e.payout/100):e.result*e.forecastStake
     if(e.eligible&&e.result&&e.payout!=null)s.counts[key(e)][e.result>0?0:1]++
    }
-   if(e.eligible)tally(match(s,e),e,true)
-   if(e.chosen){tally(s.total,e,true);tally(s.by_asset[e.asset],e,true)}
+   // Strategy comparisons always use the ordinary stake, even if the
+   // portfolio chose this signal at a different size.
+   if(e.eligible){
+    const forecast=e.forecastStake==null?e:{...e,stake:e.forecastStake,pnl:e.forecastPnl}
+    tally(match(s,e),forecast,true)
+   }
+   if(e.chosen){
+    tally(s.total,e,true);tally(s.by_asset[e.asset],e,true)
+    if(e.cycleId===(s.cycleId||0))s.cycle=size.after(s.cycle,e)
+   }
    changed.push(e)
    return false
   })
  }
- function step(s,m,rows,settings){
+ function step(s,m,rows,settings,cycleId,cycle){
   if(s.end!==null&&m<=s.end)return []
   const changed=[],candidates=[]
   if(!rows.length){settle(s,[],m,changed);return changed}
@@ -102,8 +113,11 @@ const Study=(()=>{
   // Only earlier expirations contribute to rank. The current minute settles after selection.
   settle(s,[],m-1,changed)
   s.start??=m;s.end=m;s.minutes=m-s.start+1
-  const budget=Math.max(0,round(cfg.balance+s.total.net))
-  const stake=cfg.mode==='fixed'?cfg.amount:round(budget*cfg.amount/100)
+  const pricing=size.quote(cfg,s.total.net,cycleId===(s.cycleId||0)?s.cycle:cycle)
+  const stake=pricing.normal
+  // An outcome at this minute is still unknown at selection. Do not trade on
+  // that same batch when a money-management step depends on the outgoing trade.
+  const waitForClose=pricing.policy!=='off'&&s.pending.some(e=>e.chosen&&e.expiry===m)
   for(const row of group){
    const a=row.asset,asset=s.by_asset[a]??=empty()
    const gap=asset.latest?m-asset.latest.minute-1:0
@@ -126,7 +140,7 @@ const Study=(()=>{
      e.prior_w=w;e.prior_l=l;e.estimate=e.payout==null?null:round((w+25)*(100+e.payout)/(w+l+50)-100)
      e.eligible=(s.busy[k]||0)<=m
      if(e.eligible)s.busy[k]=e.expiry
-     e.reason=!e.eligible?'overlap':e.payout==null?'unverified_payout':stake<=0||stake>budget?'balance':
+     e.reason=!e.eligible?'overlap':e.payout==null?'unverified_payout':waitForClose?'await_result':!pricing.fits?'balance':
       s.until>m?'occupied':w+l<50?'warmup':e.estimate<=0?'edge':'candidate'
      if(e.reason==='candidate')candidates.push(e)
      tally(match(s,e),e.eligible?e:null,false)
@@ -136,7 +150,12 @@ const Study=(()=>{
   }
   const [best,...others]=candidates.sort((a,b)=>b.estimate-a.estimate||key(a).localeCompare(key(b)))
   for(const e of others)e.reason='lower'
-  if(best){best.chosen=true;best.reason='best';s.until=best.expiry}
+  if(best){
+   Object.assign(best,{chosen:true,reason:'best',stake:pricing.stake,sizing:pricing.policy,
+    sizingBase:pricing.base,level:pricing.level,budgetBefore:pricing.budget,cycleId})
+   if(pricing.policy!=='off')Object.assign(best,{forecastStake:pricing.normal,forecastPnl:null})
+   s.until=best.expiry
+  }
   for(const e of changed)if(e.minute===m){
    for(const v of [s.total,s.by_asset[e.asset]])tally(v,e.chosen?e:null,false)
   }
@@ -145,8 +164,8 @@ const Study=(()=>{
   s.full=s.coverage[Object.keys(s.by_asset).length]||0
   return changed
  }
- function finish(s,m,rows,cfg){
-  const out=step(s,m,rows,cfg)
+ function finish(s,m,rows,cfg,cycleId=s.cycleId||0,cycle=null){
+  const out=step(s,m,rows,cfg,cycleId,cycle)
   if(out.length){
    const updates=new Map(out.map(e=>[e.minute+'|'+key(e),e]))
    s.recent=[...out.filter(e=>e.minute===m).reverse(),...s.recent.map(e=>updates.get(e.minute+'|'+key(e))||e)].slice(0,40)

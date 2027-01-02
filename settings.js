@@ -2,8 +2,8 @@
 // Settings stay on this device. A disconnected browser only saves a draft.
 const Dashboard=(()=>{
  const key='minute-lab.v23.'
- const build='2.6.3'
- const switchable=['2.5.0','2.6.0','2.6.1','2.6.2',build]
+ const build='2.7.0'
+ const switchable=['2.5.0','2.6.0','2.6.1','2.6.2','2.6.3',build]
  const supported=['2.3.0',...switchable]
  const requested=location.hash.match(/^#widget=([a-p]{32})$/)?.[1]
  if(requested)history.replaceState(null,'',location.pathname+location.search)
@@ -39,7 +39,7 @@ const Dashboard=(()=>{
   field('how').hidden=connected
   if(!connected)field('draft').hidden=true
   field('how').textContent=owner?'Как связать с виджетом':'Подключить виджет'
-  field('planHint').textContent=connected?'Учебный расчёт. Сумма на платформе не меняется.':'Для применения в расширении нажми «Открыть сайт» в Minute Lab 2.6.'
+  field('planHint').textContent=connected?'Учебный расчёт. Сумма на платформе не меняется.':'Для применения в расширении нажми «Открыть сайт» в Minute Lab 2.7.'
  }
  async function send(msg){
   if(!peer||!owner||!window.chrome?.runtime?.sendMessage)throw Error('offline')
@@ -53,6 +53,7 @@ const Dashboard=(()=>{
  async function save(msg){
   if(switching)throw Error('conflict')
   if(connected){
+   if(msg.type==='planSave'&&Sizing.method(msg.config)!=='off'&&cache.version!==build)throw Error('upgrade')
    const result=await send(msg)
    cache=result;store(result);indicator()
    if(msg.type==='planSave'){localStorage.removeItem(profileKey()+'.draft');field('draft').hidden=true}
@@ -76,7 +77,7 @@ const Dashboard=(()=>{
    }
    localStorage.setItem(parent()+'.peer',id)
    connected=true
-   const differs=cache.draft&&JSON.stringify(v.config,Object.keys(Plan.defaults).sort())!==JSON.stringify(cache.config,Object.keys(Plan.defaults).sort())
+   const differs=cache.draft&&JSON.stringify({sizing:'off',...v.config},Object.keys(Plan.defaults).sort())!==JSON.stringify({sizing:'off',...cache.config},Object.keys(Plan.defaults).sort())
    if(differs)localStorage.setItem(profileKey()+'.draft',JSON.stringify(cache.config))
    cache=v;store(v);Plan.use(save,v,true);indicator()
    field('draft').hidden=!localStorage.getItem(profileKey()+'.draft')

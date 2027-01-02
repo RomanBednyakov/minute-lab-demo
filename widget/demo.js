@@ -45,7 +45,7 @@ async function refresh(){
  const cards=[['Замеры',v.samples],['Пропуски цен',v.gaps],['Выбрано',v.chosen],['Итог портфеля',v.settled?num(v.net):'Нет закрытий']]
  el('summary').innerHTML=cards.map(([l,x])=>'<div>'+l+'<b>'+x+'</b></div>').join('')
  el('time').textContent=r.end?show(r.start)+' по '+show(r.end)+' UTC. Минут со всеми рынками '+r.full+' из '+r.minutes+'.':'Нет записей. Убедись, что выбран демосчёт и график 1m.'
- lines(el('events'),r.last.map(e=>[e.asset,show(e.minute),strategyLabels[e.rule]||e.rule,e.term,e.side>0?'Рост':'Снижение',e.payout==null?'Неизвестна':e.payout+'%',num(e.stake),e.chosen?'Выбран':'Пропуск',why[e.reason],num(e.estimate),e.status==='pending'?'Открыто':e.status==='missing'?'Нет цены':e.result===1?'Победа':e.result===-1?'Потеря':'Возврат',e.chosen&&e.pnl!=null?num(e.pnl):'Не учтено']))
+ lines(el('events'),r.last.map(e=>[e.asset,show(e.minute),strategyLabels[e.rule]||e.rule,e.term,e.side>0?'Рост':'Снижение',e.payout==null?'Неизвестна':e.payout+'%',num(e.stake),!e.chosen?'Проверка':e.sizing==='protect'?'Защита, шаг '+e.level:e.sizing==='double4'?'Удвоение, шаг '+e.level:'Обычная',e.chosen?'Выбран':'Пропуск',why[e.reason],num(e.estimate),e.status==='pending'?'Открыто':e.status==='missing'?'Нет цены':e.result===1?'Победа':e.result===-1?'Потеря':'Возврат',e.chosen&&e.pnl!=null?num(e.pnl):'Не учтено']))
  draw()
  }catch(e){
   stat=null;current=''
@@ -54,7 +54,7 @@ async function refresh(){
  }
 }
 const strategyLabels={D:'Скачок цены',E:'Полосы и RSI',DE:'Скачок и RSI','16':'Третья свеча','16D':'Третья свеча и скачок'}
-const why={unverified_mode:'Учебный режим не подтверждён',hover:'Указатель на графике',market:'Нет рынка',interval:'Нужны свечи 1m',timer:'Таймер недоступен',payout:'Выплата не подтверждена',clock:'Нет серверного времени',clock_stale:'Задержка времени',legend:'Меняется график',fields:'Не хватает полей',price:'Цена недоступна',range:'Некорректная свеча',candle_reset:'Смена свечи',stale_price:'Свежесть цены не подтверждена',recreated:'График пересоздан',left:'Вкладка покинута',pause:'Пауза',new_market:'Смена рынка',expired:'Нет связи',rejected:'Замер отклонён',resumed:'Источник активен',duplicate:'Повторный замер',closed:'Вкладка закрыта',loading:'Обновление страницы',overlap:'Пересечение',unverified_payout:'Нет выплаты для срока',balance:'Недостаточно единиц',occupied:'Занято',warmup:'Меньше 50 исходов',edge:'Низкая оценка',lower:'Другая оценка выше или равна',best:'Лучшая оценка'}
+const why={unverified_mode:'Учебный режим не подтверждён',hover:'Указатель на графике',market:'Нет рынка',interval:'Нужны свечи 1m',timer:'Таймер недоступен',payout:'Выплата не подтверждена',clock:'Нет серверного времени',clock_stale:'Задержка времени',legend:'Меняется график',fields:'Не хватает полей',price:'Цена недоступна',range:'Некорректная свеча',candle_reset:'Смена свечи',stale_price:'Свежесть цены не подтверждена',recreated:'График пересоздан',left:'Вкладка покинута',pause:'Пауза',new_market:'Смена рынка',expired:'Нет связи',rejected:'Замер отклонён',resumed:'Источник активен',duplicate:'Повторный замер',closed:'Вкладка закрыта',loading:'Обновление страницы',overlap:'Пересечение',unverified_payout:'Нет выплаты для срока',balance:'Недостаточно единиц',await_result:'Ждём исход предыдущей позиции',occupied:'Занято',warmup:'Меньше 50 исходов',edge:'Низкая оценка',lower:'Другая оценка выше или равна',best:'Лучшая оценка'}
 for(const fmt of ['json','csv'])el(fmt).onclick=async()=>{
  const status=el('exportStatus')
  status.hidden=false;status.textContent='Готовим файл'

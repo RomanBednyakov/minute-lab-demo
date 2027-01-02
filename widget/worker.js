@@ -1,5 +1,5 @@
 'use strict'
-importScripts('accounts.js','study.js','db.js','profile.js')
+importScripts('accounts.js','sizing.js','study.js','db.js','profile.js')
 // No window-wide panel. Only a toolbar click can open this tab's instance.
 const panelPath=id=>'index.html?tabId='+id
 const setup=()=>Promise.all([
@@ -230,8 +230,8 @@ async function changePlan(msg,sender=null){
  if(cfg?.mode==='percent'&&cfg.balance*cfg.amount<0.5)throw Error('settings')
  const x=await Journal.change(p.id,now(),null,cfg,false,edit)
  const {w,l,refund,net}=x.stats.total
- return {ok:true,portfolio:{w,l,refund,net},config:x.config,revision:x.revision,locked:x.stats.total.chosen>0,
-  role:p.role,slot:p.slot,version:'2.6.3',progress:x.progress,enabled:await anyRun(p)}
+ return {ok:true,portfolio:{w,l,refund,net,pending:x.stats.total.pending},cycle:x.cycle,config:x.config,revision:x.revision,locked:x.stats.total.chosen>0,
+  role:p.role,slot:p.slot,version:'2.7.0',progress:x.progress,enabled:await anyRun(p)}
 }
 chrome.runtime.onMessageExternal.addListener((msg,sender,reply)=>{
  if(!msg||!sender.tab||sender.tab.incognito||sender.frameId!==0||

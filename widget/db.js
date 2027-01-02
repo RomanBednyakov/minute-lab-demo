@@ -33,7 +33,7 @@ const Journal=(()=>{
    }
    const b=state.batch
    if(b&&(now>=b.minute*60+64||sample&&sample.minute>b.minute)){
-    save(Study.finish(s,b.minute,b.rows,b.config))
+    save(Study.finish(s,b.minute,b.rows,b.config,b.cycleId||0,b.cycle))
     for(const r of b.rows)db.bars.put(r,[id,r.minute,r.asset])
     state.batch=null;dirty=true
    }
@@ -46,15 +46,19 @@ const Journal=(()=>{
      if(s.total.chosen>0)throw Error('balance')
      if(state.batch)throw Error('busy')
     }
+    if(!Sizing.same(c,state.cfg)){
+     s.cycle=null
+     s.cycleId=(s.cycleId||0)+1
+    }
     state.cfg=c;dirty=true
    }
    if(edit||config)state.revision=(state.revision||0)+1
    if(sample&&(s.end===null||sample.minute>s.end)&&(!state.batch||state.batch.minute===sample.minute)){
-    const batch=state.batch??={minute:sample.minute,config:state.cfg,rows:[]}
+    const batch=state.batch??={minute:sample.minute,config:state.cfg,cycleId:s.cycleId||0,cycle:s.cycle||null,rows:[]}
     if(!batch.rows.some(r=>r.asset===sample.asset)){batch.rows.push(sample);dirty=true}else duplicate=true
    }
    if(dirty)db.states.put(state,id)
-   const result={revision:state.revision||0,candidate:s.pending.find(e=>e.chosen),duplicate,stats:Study.report(s),config:state.cfg,waiting:state.batch?.rows.length||0,dirty}
+   const result={cycle:s.cycle||null,revision:state.revision||0,candidate:s.pending.find(e=>e.chosen),duplicate,stats:Study.report(s),config:state.cfg,waiting:state.batch?.rows.length||0,dirty}
    result.progress=Accounts.progress(s,state.cfg)
    if(exportAll){
     const range=IDBKeyRange.bound([id],[id,[]])
